@@ -13,9 +13,13 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
-// UPDATED in Phase 1 Step 2: added two new public routes for the Meeting
-// module. Everything else (create meeting, end meeting) still requires
-// a valid JWT — enforced by `.anyRequest().authenticated()` below.
+// UPDATED in Phase 1 Step 3: added the WebSocket signaling endpoint as a
+// public route. It's public at the HTTP-security level because browsers
+// can't attach a custom Authorization header during a WebSocket handshake
+// — instead, SignalingWebSocketHandler itself checks the participantToken
+// passed as a query parameter, right after the connection opens. So this
+// endpoint is NOT actually unauthenticated — the auth just happens one
+// layer up, inside the handler instead of in this filter chain.
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
@@ -55,13 +59,13 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Auth module public routes
                 .requestMatchers("/api/auth/signup", "/api/auth/login").permitAll()
-                // Meeting module public routes:
-                //   GET  /api/meetings/{id}       -> guest checks meeting is active
-                //   POST /api/meetings/{id}/join  -> guest joins without logging in
+                // Meeting module public routes
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/meetings/*").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/meetings/*/join").permitAll()
-                // Everything else (create meeting, end meeting, /me, future
-                // protected routes) requires a valid JWT
+                // Signaling WebSocket endpoint — auth handled inside the
+                // handler itself via participantToken query param
+                .requestMatchers("/ws/**").permitAll()
+                // Everything else requires a valid JWT
                 .anyRequest().authenticated()
             )
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
