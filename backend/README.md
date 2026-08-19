@@ -16,7 +16,7 @@ Postman tests..
 --B. Get meeting info
 <img width="1919" height="1046" alt="image" src="https://github.com/user-attachments/assets/63d9587e-6021-4d55-8a81-1fb59aab0447" />
 
---C. Guest joins
+--C. Guest join
 <img width="1919" height="1009" alt="image" src="https://github.com/user-attachments/assets/4c2382d7-4d34-4189-a194-c9234dfa799d" />
 
 --D. End meeting
@@ -31,16 +31,18 @@ Postman tests..
 --create a meeting
 <img width="1912" height="981" alt="image" src="https://github.com/user-attachments/assets/5e032893-c635-454f-8086-8fe71e21a442" />
 
---joint user 1
+--join user 1
+<img width="1904" height="864" alt="Screenshot 2026-08-19 170235" src="https://github.com/user-attachments/assets/0df2e9ba-0e51-49bd-ab06-7d23c9dc8932" />
+
 <img width="1907" height="937" alt="Screenshot 2026-08-19 165435" src="https://github.com/user-attachments/assets/52d14830-7c50-4cdb-ab2d-a671a88c3a11" />
 
-
---joint user 2
+--join user 2
 <img width="1919" height="964" alt="image" src="https://github.com/user-attachments/assets/801b303c-cb5f-44fe-a446-2d25e67015ca" />
 <img width="1904" height="859" alt="image" src="https://github.com/user-attachments/assets/59e1f2e6-002c-4545-9fbd-21d3679143de" />
 
 Joint two user at a time successfully
-<img width="1904" height="864" alt="image" src="https://github.com/user-attachments/assets/561ac57d-624b-4218-937b-5ee05245126e" />
+<img width="1904" height="859" alt="Screenshot 2026-08-19 170316" src="https://github.com/user-attachments/assets/862c32d9-9a62-49e6-ae63-531fcd69abbc" />
+
 
 
  
