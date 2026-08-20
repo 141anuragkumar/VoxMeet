@@ -13,6 +13,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+
 // UPDATED in Phase 1 Step 3: added the WebSocket signaling endpoint as a
 // public route. It's public at the HTTP-security level because browsers
 // can't attach a custom Authorization header during a WebSocket handshake
@@ -72,4 +73,5 @@ public class SecurityConfig {
 
         return http.build();
     }
+    
 }
