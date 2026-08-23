@@ -1,108 +1,188 @@
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
-import { meetingApi } from "../api/authApi";
-import { useAuth } from "../context/AuthContext";
-import { io } from "socket.io-client";
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import apiClient from '../api/apiClient';
 
-// Phase 1 stops here: validate the link, collect a guest name, hit
-// the guest-join endpoint, and land on a placeholder. The actual
-// video room (WebRTC mesh) is Phase 2 — see MeetingRoom.jsx, which
-// this page will eventually hand off to.
 export default function Join() {
   const { meetingId } = useParams();
-  const { user } = useAuth();
+  const navigate = useNavigate();
 
-  const [status, setStatus] = useState("checking"); // checking | valid | invalid | joining | connected
-  const [meeting, setMeeting] = useState(null);
-  const [guestName, setGuestName] = useState("");
-  const [error, setError] = useState("");
+  const [meetingInfo, setMeetingInfo] = useState(null);
+  const [checking, setChecking] = useState(true);
+  const [displayName, setDisplayName] = useState(
+    localStorage.getItem('userName') || ''
+  );
+  const [joining, setJoining] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    let cancelled = false;
-    meetingApi
-      .getByCode(meetingId)
-      .then((res) => {
-        if (cancelled) return;
-        setMeeting(res.data);
-        setStatus("valid");
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setStatus("invalid");
-        setError("This meeting link is invalid or has expired.");
-      });
+    let mounted = true;
+
+    const loadMeeting = async () => {
+      try {
+        const res = await apiClient.get(
+          `/meetings/${meetingId}`
+        );
+
+        if (mounted) {
+          setMeetingInfo(res.data);
+        }
+      } catch (err) {
+        console.error('Meeting fetch failed:', err);
+
+        if (mounted) {
+          setMeetingInfo(null);
+        }
+      } finally {
+        if (mounted) {
+          setChecking(false);
+        }
+      }
+    };
+
+    loadMeeting();
+
     return () => {
-      cancelled = true;
+      mounted = false;
     };
   }, [meetingId]);
 
   const handleJoin = async (e) => {
     e.preventDefault();
-    setError("");
-    setStatus("joining");
+
+    if (!displayName.trim()) {
+      setError('Please enter your name.');
+      return;
+    }
+
+    setError('');
+    setJoining(true);
+
     try {
-      if (!user) {
-        await meetingApi.joinAsGuest(meetingId, guestName.trim());
-      }
-      setStatus("connected");
+      const res = await apiClient.post(
+        `/meetings/${meetingId}/join`,
+        {
+          displayName: displayName.trim(),
+        }
+      );
+
+      navigate(`/meeting/${meetingId}`, {
+        state: {
+          participantToken: res.data.participantToken,
+          displayName: displayName.trim(),
+        },
+      });
     } catch (err) {
-      setStatus("valid");
-      setError(err.response?.data?.message || "Couldn't join. Try again.");
+      console.error('Join failed:', err);
+
+      setError(
+        err.response?.data?.error ||
+          'Could not join the meeting.'
+      );
+
+      setJoining(false);
     }
   };
 
-  if (status === "checking") {
+  if (checking) {
     return (
-      <div className="join-page">
-        <p>Checking meeting link…</p>
+      <div style={styles.page}>
+        <p>Checking meeting...</p>
       </div>
     );
   }
 
-  if (status === "invalid") {
+  if (!meetingInfo) {
     return (
-      <div className="join-page">
-        <p className="form-error">{error}</p>
+      <div style={styles.page}>
+        <p>Meeting not found.</p>
       </div>
     );
   }
 
-  if (status === "connected") {
+  if (!meetingInfo.active) {
     return (
-      <div className="join-page">
-        <h2>Connected</h2>
-        <p className="panel-hint">
-          Waiting for video features — the meeting room UI lands in Phase 2.
-        </p>
+      <div style={styles.page}>
+        <p>This meeting has ended.</p>
       </div>
     );
   }
 
   return (
-    <div className="join-page">
-      <form className="auth-card" onSubmit={handleJoin}>
-        <h1>Join meeting</h1>
-        {meeting && (
-          <p className="panel-hint">Meeting: {meeting.title || meetingId}</p>
-        )}
-        {error && <p className="form-error">{error}</p>}
+    <div style={styles.page}>
+      <form onSubmit={handleJoin} style={styles.form}>
+        <h2>Join "{meetingInfo.title}"</h2>
 
-        {!user && (
-          <label>
-            Your name
-            <input
-              value={guestName}
-              onChange={(e) => setGuestName(e.target.value)}
-              placeholder="Enter your name"
-              required
-            />
-          </label>
+        <p style={styles.host}>
+          Hosted by {meetingInfo.hostName}
+        </p>
+
+        {error && (
+          <p style={styles.error}>{error}</p>
         )}
 
-        <button type="submit" disabled={status === "joining"}>
-          {status === "joining" ? "Joining…" : "Join"}
+        <input
+          style={styles.input}
+          type="text"
+          placeholder="Your name"
+          value={displayName}
+          onChange={(e) =>
+            setDisplayName(e.target.value)
+          }
+          required
+        />
+
+        <button
+          style={styles.button}
+          type="submit"
+          disabled={joining}
+        >
+          {joining ? 'Joining...' : 'Join Meeting'}
         </button>
       </form>
     </div>
   );
 }
+
+const styles = {
+  page: {
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    height: '100vh',
+    backgroundColor: '#111',
+    color: 'white',
+  },
+
+  form: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 12,
+    width: 320,
+  },
+
+  host: {
+    color: '#999',
+  },
+
+  input: {
+    padding: 10,
+    borderRadius: 6,
+    border: '1px solid #444',
+    backgroundColor: '#222',
+    color: 'white',
+  },
+
+  button: {
+    padding: 10,
+    borderRadius: 6,
+    border: 'none',
+    backgroundColor: '#1565C0',
+    color: 'white',
+    cursor: 'pointer',
+  },
+
+  error: {
+    color: '#f44336',
+    fontSize: 14,
+  },
+};

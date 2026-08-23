@@ -1,116 +1,200 @@
-import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
-import { useSignaling } from "../hooks/useSignaling";
-import { usePeerConnections } from "../hooks/usePeerConnections";
-import { useTranslation } from "../hooks/useTranslation";
-import VideoGrid from "../components/VideoGrid";
-import Controls from "../components/Controls";
-import TranslationPanel from "../components/TranslationPanel";
+import {
+  useParams,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom';
+
+import { usePeerConnections } from '../hooks/usePeerConnections';
+import VideoTile from '../components/VideoTile';
 
 export default function MeetingRoom() {
-  const { meetingCode } = useParams();
-  const { user } = useAuth();
+  const { meetingId } = useParams();
+  const location = useLocation();
   const navigate = useNavigate();
 
-  const userName =
-    user?.name ||
-    sessionStorage.getItem(`meeting-${meetingCode}-name`) ||
-    "Guest";
+  const participantToken =
+    location.state?.participantToken;
 
-  const { socket, connected } = useSignaling();
+  const displayName =
+    location.state?.displayName || 'You';
+
   const {
+    connected,
     localStream,
-    mediaError,
-    remoteStreams: remoteParticipants,
-    micOn,
-    camOn,
+    remoteStreams,
+    micEnabled,
+    camEnabled,
     toggleMic,
     toggleCam,
-    leaveRoom,
-  } = usePeerConnections({ socket, meetingId: meetingCode, userName });
-
-  const [translationOpen, setTranslationOpen] = useState(false);
-  const [targetLang, setTargetLang] = useState("ta");
-  const [activeSpeakerId, setActiveSpeakerId] = useState(null);
-
-  const {
-    enabled: translating,
-    lastTranscript,
-    startTranslating,
-    stopTranslating,
-    listenForTranslatedAudio,
-  } = useTranslation({ socket, targetLang });
-
-  useEffect(() => {
-    if (!socket) return;
-    return listenForTranslatedAudio();
-  }, [socket, listenForTranslatedAudio]);
-
-  // If no name was set (direct URL hit, no pre-join), send guests back
-  useEffect(() => {
-    if (!user && userName === "Guest") {
-      navigate(`/meeting/${meetingCode}`, { replace: true });
-    }
-  }, [user, userName, meetingCode, navigate]);
-
-  const handleStartTranslation = (speakerSocketId) => {
-    const remoteStream = remoteParticipants[speakerSocketId]?.stream;
-    if (!remoteStream) return;
-    setActiveSpeakerId(speakerSocketId);
-    startTranslating(remoteStream, speakerSocketId);
-  };
-
-  const handleStopTranslation = () => {
-    stopTranslating();
-    setActiveSpeakerId(null);
-  };
+    leaveCall,
+  } = usePeerConnections(
+    meetingId,
+    participantToken,
+    displayName
+  );
 
   const handleLeave = () => {
-    stopTranslating();
-    leaveRoom(); // closes all RTCPeerConnections, stops local tracks, notifies signaling server
-    navigate("/dashboard");
+    leaveCall();
+
+    navigate('/dashboard', {
+      replace: true,
+    });
   };
 
-  const meetingLink = `${window.location.origin}/meeting/${meetingCode}`;
+  if (!participantToken) {
+    return (
+      <div style={styles.centeredMessage}>
+        <p>Missing meeting credentials.</p>
+
+        <button
+          onClick={() =>
+            navigate(`/join/${meetingId}`)
+          }
+          style={styles.controlButton}
+        >
+          Go to Join Page
+        </button>
+      </div>
+    );
+  }
+
+  const remoteEntries =
+    Object.entries(remoteStreams);
+
+  const tileCount =
+    1 + remoteEntries.length;
 
   return (
-    <div className="meeting-room">
-      {mediaError && <p className="form-error">{mediaError}</p>}
-      {!connected && <p className="connecting-banner">Connecting…</p>}
+    <div style={styles.page}>
+      <div style={styles.statusBar}>
+        {connected
+          ? 'Connected'
+          : 'Connecting...'}
+      </div>
 
-      <div className="meeting-body">
-        <VideoGrid
-          localStream={localStream}
-          localName={userName}
-          camOn={camOn}
-          remoteParticipants={remoteParticipants}
+      <div
+        style={{
+          ...styles.grid,
+          gridTemplateColumns:
+            gridColumns(tileCount),
+        }}
+      >
+        <VideoTile
+          stream={localStream}
+          displayName={displayName}
+          isLocal={true}
+          muted={true}
         />
 
-        {translationOpen && (
-          <TranslationPanel
-            remoteParticipants={remoteParticipants}
-            targetLang={targetLang}
-            onLangChange={setTargetLang}
-            activeSpeakerId={activeSpeakerId}
-            onStart={handleStartTranslation}
-            onStop={handleStopTranslation}
-            translating={translating}
-            lastTranscript={lastTranscript}
-          />
+        {remoteEntries.map(
+          ([
+            participantId,
+            { stream, displayName: remoteName },
+          ]) => (
+            <VideoTile
+              key={participantId}
+              stream={stream}
+              displayName={remoteName}
+              isLocal={false}
+              muted={false}
+            />
+          )
         )}
       </div>
 
-      <Controls
-        micOn={micOn}
-        camOn={camOn}
-        onToggleMic={toggleMic}
-        onToggleCam={toggleCam}
-        translationOpen={translationOpen}
-        onToggleTranslation={() => setTranslationOpen((v) => !v)}
-        onLeave={handleLeave}
-        meetingLink={meetingLink}
-      />
+      <div style={styles.controlBar}>
+        <button
+          onClick={toggleMic}
+          style={styles.controlButton}
+        >
+          {micEnabled
+            ? '🎤 Mute'
+            : '🔇 Unmute'}
+        </button>
+
+        <button
+          onClick={toggleCam}
+          style={styles.controlButton}
+        >
+          {camEnabled
+            ? '📹 Stop Video'
+            : '📷 Start Video'}
+        </button>
+
+        <button
+          onClick={handleLeave}
+          style={{
+            ...styles.controlButton,
+            ...styles.leaveButton,
+          }}
+        >
+          Leave Meeting
+        </button>
+      </div>
     </div>
   );
 }
+
+function gridColumns(count) {
+  if (count <= 1) return '1fr';
+  if (count <= 4) return '1fr 1fr';
+  return '1fr 1fr 1fr';
+}
+
+const styles = {
+  page: {
+    display: 'flex',
+    flexDirection: 'column',
+    height: '100vh',
+    backgroundColor: '#111',
+    color: 'white',
+  },
+
+  statusBar: {
+    padding: 8,
+    textAlign: 'center',
+    fontSize: 13,
+    color: '#999',
+  },
+
+  grid: {
+    flex: 1,
+    display: 'grid',
+    gap: 12,
+    padding: 16,
+    alignContent: 'center',
+  },
+
+  controlBar: {
+    display: 'flex',
+    justifyContent: 'center',
+    gap: 12,
+    padding: 16,
+    backgroundColor: '#1a1a1a',
+  },
+
+  controlButton: {
+    padding: '10px 20px',
+    borderRadius: 6,
+    border: 'none',
+    backgroundColor: '#333',
+    color: 'white',
+    cursor: 'pointer',
+    fontSize: 14,
+  },
+
+  leaveButton: {
+    backgroundColor: '#c62828',
+  },
+
+  centeredMessage: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: '100vh',
+    color: 'white',
+    backgroundColor: '#111',
+    gap: 16,
+  },
+};

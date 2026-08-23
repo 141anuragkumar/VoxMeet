@@ -1,80 +1,77 @@
-import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
-import { authApi } from "../api/authApi";
-import { useAuth } from "../context/AuthContext";
+import { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import apiClient from '../api/apiClient';
 
 export default function Signup() {
-  const [form, setForm] = useState({ name: "", email: "", password: "" });
-  const [error, setError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const { login } = useAuth();
   const navigate = useNavigate();
-
-  const onChange = (e) =>
-    setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
-    setSubmitting(true);
+    setError('');
+    setLoading(true);
     try {
-      const { data } = await authApi.signup(form);
-      login(data.token, data.user);
-      navigate("/dashboard");
+      const res = await apiClient.post('/auth/signup', { name, email, password });
+      // Same pattern as login: store the JWT, then go to Dashboard.
+      localStorage.setItem('accessToken', res.data.accessToken);
+      localStorage.setItem('userName', res.data.name);
+      navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.message || "Signup failed. Try again.");
+      setError(err.response?.data?.error || 'Signup failed. Please try again.');
     } finally {
-      setSubmitting(false);
+      setLoading(false);
     }
   };
 
   return (
-    <div className="auth-page">
-      <form className="auth-card" onSubmit={handleSubmit}>
-        <h1>Create account</h1>
-
-        {error && <p className="form-error">{error}</p>}
-
-        <label>
-          Name
-          <input name="name" value={form.name} onChange={onChange} required />
-        </label>
-
-        <label>
-          Email
-          <input
-            type="email"
-            name="email"
-            value={form.email}
-            onChange={onChange}
-            required
-          />
-        </label>
-
-        <label>
-          Password
-          <input
-            type="password"
-            name="password"
-            value={form.password}
-            onChange={onChange}
-            minLength={8}
-            required
-          />
-        </label>
-
-        <button type="submit" disabled={submitting}>
-          {submitting ? "Creating account…" : "Sign up"}
+    <div style={styles.page}>
+      <form onSubmit={handleSubmit} style={styles.form}>
+        <h2>Create your VoxMeet account</h2>
+        {error && <p style={styles.error}>{error}</p>}
+        <input
+          style={styles.input}
+          type="text"
+          placeholder="Full name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          required
+        />
+        <input
+          style={styles.input}
+          type="email"
+          placeholder="Email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+        <input
+          style={styles.input}
+          type="password"
+          placeholder="Password (min 6 characters)"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          minLength={6}
+          required
+        />
+        <button style={styles.button} type="submit" disabled={loading}>
+          {loading ? 'Creating account...' : 'Sign Up'}
         </button>
-
-        <button type="button" className="btn-google" disabled>
-          Continue with Google (TODO)
-        </button>
-
-        <p className="auth-switch">
+        <p>
           Already have an account? <Link to="/login">Log in</Link>
         </p>
       </form>
     </div>
   );
 }
+
+const styles = {
+  page: { display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', backgroundColor: '#111' },
+  form: { display: 'flex', flexDirection: 'column', gap: 12, width: 320, color: 'white' },
+  input: { padding: 10, borderRadius: 6, border: '1px solid #444', backgroundColor: '#222', color: 'white' },
+  button: { padding: 10, borderRadius: 6, border: 'none', backgroundColor: '#1565C0', color: 'white', cursor: 'pointer' },
+  error: { color: '#f44336', fontSize: 14 },
+};
