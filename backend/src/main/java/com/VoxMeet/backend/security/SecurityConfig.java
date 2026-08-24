@@ -4,6 +4,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -13,14 +14,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
-
-// UPDATED in Phase 1 Step 3: added the WebSocket signaling endpoint as a
-// public route. It's public at the HTTP-security level because browsers
-// can't attach a custom Authorization header during a WebSocket handshake
-// — instead, SignalingWebSocketHandler itself checks the participantToken
-// passed as a query parameter, right after the connection opens. So this
-// endpoint is NOT actually unauthenticated — the auth just happens one
-// layer up, inside the handler instead of in this filter chain.
+// FINAL CONSOLIDATED VERSION — this single file replaces every previous
+// version of SecurityConfig.java from Phase 1 Steps 1-3. It contains
+// every public route added so far, plus CORS enabled (needed once the
+// CorsConfig.java bean exists — .cors(Customizer.withDefaults()) tells
+// Spring Security to actually USE that bean; without this line, Spring
+// Security ignores it even if it exists in the application context).
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
@@ -54,17 +53,18 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
+            .cors(Customizer.withDefaults()) // activates the CorsConfig.java bean
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session ->
                 session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                // Auth module public routes
+                // Auth module
                 .requestMatchers("/api/auth/signup", "/api/auth/login").permitAll()
-                // Meeting module public routes
+                // Meeting module
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/meetings/*").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/meetings/*/join").permitAll()
-                // Signaling WebSocket endpoint — auth handled inside the
-                // handler itself via participantToken query param
+                // Signaling WebSocket (Phase 1 Step 3 + Phase 3 translation messages) —
+                // auth is handled INSIDE the handler via participantToken query param
                 .requestMatchers("/ws/**").permitAll()
                 // Everything else requires a valid JWT
                 .anyRequest().authenticated()
@@ -73,5 +73,4 @@ public class SecurityConfig {
 
         return http.build();
     }
-    
 }

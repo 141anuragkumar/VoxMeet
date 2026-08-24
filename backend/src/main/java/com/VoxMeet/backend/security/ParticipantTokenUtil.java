@@ -10,34 +10,31 @@ import javax.crypto.SecretKey;
 import java.util.Date;
 import java.util.UUID;
 
-// Deliberately SEPARATE from JwtUtil (which is for logged-in user sessions).
-// A participant token proves "this person is allowed inside THIS specific
-// meeting room" — it carries meetingId + displayName instead of an email,
-// and it's used by guests who never logged in at all.
-//
-// Keeping this separate from JwtUtil avoids overloading one token format
-// with two different meanings — easier to reason about and explain later.
+// UPDATED for live-translate: the participant token now carries a
+// "spokenLanguage" claim alongside displayName and meetingId. This is the
+// single source of truth other participants rely on to know what
+// language to translate FROM for this person's audio — set once at join
+// time, never re-asked during the call.
 @Component
 public class ParticipantTokenUtil {
 
     @Value("${jwt.secret}")
     private String secretKeyString;
 
-    // A meeting participant token just needs to last roughly as long as a
-    // typical meeting. 6 hours is a generous ceiling.
     private static final long PARTICIPANT_TOKEN_EXPIRY = 6L * 60 * 60 * 1000;
 
     private SecretKey getSigningKey() {
         return Keys.hmacShaKeyFor(secretKeyString.getBytes());
     }
 
-    public String generateParticipantToken(UUID meetingId, String displayName) {
+    public String generateParticipantToken(UUID meetingId, String displayName, String spokenLanguageCode) {
         Date now = new Date();
         Date expiry = new Date(now.getTime() + PARTICIPANT_TOKEN_EXPIRY);
 
         return Jwts.builder()
                 .subject(displayName)
                 .claim("meetingId", meetingId.toString())
+                .claim("spokenLanguage", spokenLanguageCode)
                 .issuedAt(now)
                 .expiration(expiry)
                 .signWith(getSigningKey())
@@ -46,6 +43,10 @@ public class ParticipantTokenUtil {
 
     public String extractDisplayName(String token) {
         return extractAllClaims(token).getSubject();
+    }
+
+    public String extractSpokenLanguage(String token) {
+        return extractAllClaims(token).get("spokenLanguage", String.class);
     }
 
     public String extractMeetingId(String token) {

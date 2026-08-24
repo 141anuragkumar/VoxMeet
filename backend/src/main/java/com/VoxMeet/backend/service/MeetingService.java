@@ -18,9 +18,6 @@ public class MeetingService {
     private final UserRepository userRepository;
     private final ParticipantTokenUtil participantTokenUtil;
 
-    // The frontend origin used to build the shareable join link.
-    // Set this in application.properties; defaults to localhost:3000
-    // (typical React dev server port) if not set.
     @Value("${app.frontend-base-url:http://localhost:3000}")
     private String frontendBaseUrl;
 
@@ -32,8 +29,6 @@ public class MeetingService {
         this.participantTokenUtil = participantTokenUtil;
     }
 
-    // hostEmail comes from the JWT (Authentication.getName()) in the controller —
-    // we look up the actual User row to get their id and display name.
     public MeetingResponse createMeeting(String hostEmail, CreateMeetingRequest request) {
         User host = userRepository.findByEmail(hostEmail)
                 .orElseThrow(() -> new IllegalArgumentException("Host user not found"));
@@ -48,15 +43,12 @@ public class MeetingService {
         return toResponse(meeting);
     }
 
-    // PUBLIC — guests need to check a meeting's status before joining,
-    // without being logged in.
     public MeetingResponse getMeeting(UUID meetingId) {
         Meeting meeting = meetingRepository.findById(meetingId)
                 .orElseThrow(() -> new IllegalArgumentException("Meeting not found"));
         return toResponse(meeting);
     }
 
-    // Only the host can end their own meeting — enforced here, not just in the UI.
     public MeetingResponse endMeeting(UUID meetingId, String requesterEmail) {
         Meeting meeting = meetingRepository.findById(meetingId)
                 .orElseThrow(() -> new IllegalArgumentException("Meeting not found"));
@@ -75,9 +67,10 @@ public class MeetingService {
         return toResponse(meeting);
     }
 
-    // Guests (logged in or not) call this to get a participant token for
-    // the signaling server. We only check the meeting is ACTIVE — we don't
-    // require the guest to have an account.
+    // UPDATED for live-translate: spokenLanguageCode from the request is
+    // now baked into the participant token, so every other participant
+    // automatically knows what language to translate FROM for this person
+    // — no need to ask again mid-call.
     public GuestJoinResponse guestJoin(UUID meetingId, GuestJoinRequest request) {
         Meeting meeting = meetingRepository.findById(meetingId)
                 .orElseThrow(() -> new IllegalArgumentException("Meeting not found"));
@@ -86,7 +79,8 @@ public class MeetingService {
             throw new IllegalStateException("This meeting has ended");
         }
 
-        String token = participantTokenUtil.generateParticipantToken(meetingId, request.getDisplayName());
+        String token = participantTokenUtil.generateParticipantToken(
+                meetingId, request.getDisplayName(), request.getSpokenLanguageCode());
         return new GuestJoinResponse(meetingId, request.getDisplayName(), token);
     }
 
