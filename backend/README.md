@@ -46,6 +46,9 @@ Joint two user at a time successfully
 ## Phase 3
 >> Phase 3 : Step-1 (Translation Pipeline)
 <img width="1003" height="1006" alt="image" src="https://github.com/user-attachments/assets/40c2466f-fdb7-4455-a1a7-c5ebffd9dc57" />
+Finally, live translation is performed😀😀⬇️
+<img width="1912" height="1141" alt="image" src="https://github.com/user-attachments/assets/ebdea7fb-9e6f-4605-8c3a-3d13e04efb35" />
+
 
 
  
