@@ -18,9 +18,9 @@ public class CorsConfig {
             ) {
                 registry
                         .addMapping("/**")
-                        .allowedOrigins(
-                                "http://localhost:5173"
-                        )
+                        .allowedOrigins("http://localhost:3000")
+                        // ,"http://10.227.106.58:3000") //it allow both from desktop/phone/tablet
+                        
                         .allowedMethods(
                                 "GET",
                                 "POST",

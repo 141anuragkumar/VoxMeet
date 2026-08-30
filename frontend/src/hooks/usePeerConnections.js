@@ -1,446 +1,400 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useSignalingSocket } from './useSignalingSocket';
 
-const ICE_SERVERS = [
-  { urls: 'stun:stun.l.google.com:19302' }
-];
+const ICE_SERVERS = [{ urls: 'stun:stun.l.google.com:19302' }];
 
-export function usePeerConnections(
-  meetingId,
-  participantToken,
-  displayName
-) {
+// How long each auto-captured audio chunk is, in milliseconds. Shorter
+// feels more "live" but risks cutting words at chunk boundaries; longer
+// is more accurate per-chunk but feels laggier. 3s is a reasonable
+// starting point — this is exactly the kind of number worth tuning and
+// reporting on in your project write-up.
+const TRANSLATE_CHUNK_MS = 3000;
+
+// UPDATED for live-translate: this hook now does three jobs instead of
+// two — WebRTC mesh (as before), PLUS automatically capturing each
+// remote peer's incoming audio in a continuous loop and requesting a
+// live translation for any peer speaking a different language than the
+// one this user chose to listen in. No button, no per-message action —
+// it starts the moment a remote peer's audio track arrives and stops
+// when they leave.
+export function usePeerConnections(meetingId, participantToken, displayName, myListeningLanguage) {
   const [localStream, setLocalStream] = useState(null);
+  // remoteStreams: { [participantId]: { stream, displayName, spokenLanguage, isBeingTranslated } }
   const [remoteStreams, setRemoteStreams] = useState({});
+  // subtitles: { [participantId]: { originalText, translatedText } } — latest chunk only
+  const [subtitles, setSubtitles] = useState({});
   const [micEnabled, setMicEnabled] = useState(true);
   const [camEnabled, setCamEnabled] = useState(true);
 
   const peerConnections = useRef({});
   const localStreamRef = useRef(null);
-  const displayNames = useRef({});
+  // participantId -> { displayName, spokenLanguage }
+  const peerMeta = useRef({});
+  // participantId -> a "stop" function for that peer's continuous recording loop
+  const translateLoopStoppers = useRef({});
+  // participantId -> queue of base64 audio clips waiting to play, plus a "currently playing" flag
+  const audioQueues = useRef({});
 
-  /*
-   * IMPORTANT:
-   * sendSignal is kept in a ref.
-   * This avoids the initialization-order problem:
-   *
-   * handleSignalingMessage
-   *       ↓
-   * createOfferTo
-   *       ↓
-   * createPeerConnection
-   *       ↓
-   * sendSignal
-   */
-  const sendSignalRef = useRef(null);
+  const handleSignalingMessage = useCallback((msg) => {
+    switch (msg.type) {
+      case 'existing-peers':
+        msg.peers.forEach((peer) => {
+          peerMeta.current[peer.participantId] = {
+            displayName: peer.displayName,
+            spokenLanguage: peer.spokenLanguage,
+          };
+          createOfferTo(peer.participantId);
+        });
+        break;
 
-  // =========================================================
-  // CREATE PEER CONNECTION
-  // =========================================================
+      case 'peer-joined':
+        peerMeta.current[msg.participantId] = {
+          displayName: msg.displayName,
+          spokenLanguage: msg.spokenLanguage,
+        };
+        break;
 
-  const createPeerConnection = useCallback((remoteParticipantId) => {
-    // Reuse existing connection if already created
-    if (peerConnections.current[remoteParticipantId]) {
-      return peerConnections.current[remoteParticipantId];
+      case 'offer':
+        handleIncomingOffer(msg.from, msg.payload);
+        break;
+
+      case 'answer':
+        handleIncomingAnswer(msg.from, msg.payload);
+        break;
+
+      case 'ice-candidate':
+        handleIncomingIceCandidate(msg.from, msg.payload);
+        break;
+
+      case 'peer-left':
+        removePeer(msg.participantId);
+        break;
+
+      // --- NEW: live translation messages ---
+      case 'translate-response':
+        handleTranslateResponse(msg);
+        break;
+
+      case 'translate-error':
+        // Non-fatal — one missed chunk shouldn't interrupt the call.
+        // Logged for debugging; the continuous loop just keeps going.
+        console.warn('Translation error:', msg.message);
+        break;
+
+      default:
+        break;
     }
-
-    const pc = new RTCPeerConnection({
-      iceServers: ICE_SERVERS
-    });
-
-    // Add local audio/video tracks
-    if (localStreamRef.current) {
-      localStreamRef.current.getTracks().forEach((track) => {
-        pc.addTrack(track, localStreamRef.current);
-      });
-    }
-
-    // ICE candidate
-    pc.onicecandidate = (event) => {
-      if (event.candidate && sendSignalRef.current) {
-        sendSignalRef.current(
-          'ice-candidate',
-          remoteParticipantId,
-          event.candidate
-        );
-      }
-    };
-
-    // Remote audio/video
-    pc.ontrack = (event) => {
-      const stream = event.streams[0];
-
-      if (!stream) return;
-
-      setRemoteStreams((prev) => ({
-        ...prev,
-        [remoteParticipantId]: {
-          stream,
-          displayName:
-            displayNames.current[remoteParticipantId] ||
-            'Participant'
-        }
-      }));
-    };
-
-    pc.onconnectionstatechange = () => {
-      console.log(
-        `Connection to ${remoteParticipantId}: ${pc.connectionState}`
-      );
-
-      if (pc.connectionState === 'failed') {
-        console.error(
-          `WebRTC connection failed with ${remoteParticipantId}`
-        );
-      }
-    };
-
-    peerConnections.current[remoteParticipantId] = pc;
-
-    return pc;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // =========================================================
-  // CREATE OFFER
-  // =========================================================
+  // const { connected, myParticipantId, sendSignal } = useSignalingSocket(
+  //   meetingId,
+  //   participantToken,
+  //   handleSignalingMessage
+  // );
+
+  // replaced with ⬇️
+  const { connected, myParticipantId, sendSignal } = useSignalingSocket( localStream ? meetingId : null, localStream ? participantToken : null, handleSignalingMessage ); 
+  // =======================
+
+  useEffect(() => {
+    let cancelled = false;
+
+    navigator.mediaDevices
+      .getUserMedia({ audio: true, video: true })
+      .then((stream) => {
+        if (cancelled) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        localStreamRef.current = stream;
+        setLocalStream(stream);
+      })
+      .catch((err) => console.error('Could not access camera/microphone:', err));
+
+    return () => {
+      cancelled = true;
+      localStreamRef.current?.getTracks().forEach((t) => t.stop());
+      // Stop every active translation loop on unmount
+      Object.values(translateLoopStoppers.current).forEach((stop) => stop());
+    };
+  }, []);
+
+  const createPeerConnection = useCallback(
+    (remoteParticipantId) => {
+      const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+
+      if (localStreamRef.current) {
+        localStreamRef.current.getTracks().forEach((track) => {
+          pc.addTrack(track, localStreamRef.current);
+        });
+      }
+
+      // pc.onicecandidate = (event) => {
+      //   if (event.candidate) {
+      //     sendSignal('ice-candidate', remoteParticipantId, event.candidate);
+      //   }
+      // };
+// ==============this code ⬆️ replce with ⬇️ change any time ==============
+       pc.onicecandidate = (event) => { console.log('ICE_EVENT_FIRED', event.candidate); if (event.candidate) { sendSignal('ice-candidate', remoteParticipantId, event.candidate); } }; pc.onicegatheringstatechange = () => { console.log('ICE_GATHERING_STATE', pc.iceGatheringState); };
+      // ===========================
+
+      pc.ontrack = (event) => {
+        console.log("==========WebRTC TRACK==========");
+        console.log("Track kind:", event.track.kind);
+        console.log("Track enabled:", event.track.enabled);
+        console.log("Track muted:", event.track.muted);
+        console.log("Track readyState:", event.readyState);
+        console.log("Event streams:", event.streams);
+        console.log("Audio tracks:", event.streams?.[0]?.getAudioTracks());
+        console.log("Video tracks:", event.streams?.[0]?.getVideoTracks());
+
+        const [stream] = event.streams;
+        const meta = peerMeta.current[remoteParticipantId] || {};
+        const isBeingTranslated =
+          meta.spokenLanguage && meta.spokenLanguage !== myListeningLanguage;
+
+        setRemoteStreams((prev) => ({
+          ...prev,
+          [remoteParticipantId]: {
+            stream,
+            displayName: meta.displayName || 'Participant',
+            spokenLanguage: meta.spokenLanguage,
+            isBeingTranslated,
+          },
+        }));
+
+        // This is the core of the "no button" experience: the instant we
+        // have this peer's audio AND we know their language differs from
+        // what we chose to listen in, start translating automatically.
+        if (isBeingTranslated) {
+          startContinuousTranslation(remoteParticipantId, stream, meta.spokenLanguage);
+        }
+      };
+
+      pc.onconnectionstatechange = () => {
+        if (['failed', 'closed', 'disconnected'].includes(pc.connectionState)) {
+          console.log(`Connection to ${remoteParticipantId}: ${pc.connectionState}`);
+        }
+      };
+
+      peerConnections.current[remoteParticipantId] = pc;
+      return pc;
+    },
+    [sendSignal, myListeningLanguage]
+  );
 
   const createOfferTo = useCallback(
     async (remoteParticipantId) => {
-      try {
-        const pc = createPeerConnection(remoteParticipantId);
-
-        const offer = await pc.createOffer();
-
-        await pc.setLocalDescription(offer);
-
-        if (sendSignalRef.current) {
-          sendSignalRef.current(
-            'offer',
-            remoteParticipantId,
-            offer
-          );
-        }
-      } catch (error) {
-        console.error(
-          `Error creating offer for ${remoteParticipantId}:`,
-          error
-        );
-      }
+      const pc = createPeerConnection(remoteParticipantId);
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      sendSignal('offer', remoteParticipantId, offer);
     },
-    [createPeerConnection]
+    [createPeerConnection, sendSignal]
   );
-
-  // =========================================================
-  // HANDLE INCOMING OFFER
-  // =========================================================
 
   const handleIncomingOffer = useCallback(
     async (fromParticipantId, offerPayload) => {
-      try {
-        const pc = createPeerConnection(fromParticipantId);
-
-        await pc.setRemoteDescription(
-          new RTCSessionDescription(offerPayload)
-        );
-
-        const answer = await pc.createAnswer();
-
-        await pc.setLocalDescription(answer);
-
-        if (sendSignalRef.current) {
-          sendSignalRef.current(
-            'answer',
-            fromParticipantId,
-            answer
-          );
-        }
-      } catch (error) {
-        console.error(
-          `Error handling offer from ${fromParticipantId}:`,
-          error
-        );
-      }
+      const pc = createPeerConnection(fromParticipantId);
+      await pc.setRemoteDescription(new RTCSessionDescription(offerPayload));
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      sendSignal('answer', fromParticipantId, answer);
     },
-    [createPeerConnection]
+    [createPeerConnection, sendSignal]
   );
 
-  // =========================================================
-  // HANDLE ANSWER
-  // =========================================================
+  const handleIncomingAnswer = useCallback(async (fromParticipantId, answerPayload) => {
+    const pc = peerConnections.current[fromParticipantId];
+    if (!pc) return;
+    await pc.setRemoteDescription(new RTCSessionDescription(answerPayload));
+  }, []);
 
-  const handleIncomingAnswer = useCallback(
-    async (fromParticipantId, answerPayload) => {
-      try {
-        const pc =
-          peerConnections.current[fromParticipantId];
-
-        if (!pc) {
-          console.warn(
-            `No peer connection found for ${fromParticipantId}`
-          );
-          return;
-        }
-
-        await pc.setRemoteDescription(
-          new RTCSessionDescription(answerPayload)
-        );
-      } catch (error) {
-        console.error(
-          `Error handling answer from ${fromParticipantId}:`,
-          error
-        );
-      }
-    },
-    []
-  );
-
-  // =========================================================
-  // HANDLE ICE CANDIDATE
-  // =========================================================
-
-  const handleIncomingIceCandidate = useCallback(
-    async (fromParticipantId, candidatePayload) => {
-      try {
-        const pc =
-          peerConnections.current[fromParticipantId];
-
-        if (!pc) {
-          console.warn(
-            `No peer connection found for ${fromParticipantId}`
-          );
-          return;
-        }
-
-        await pc.addIceCandidate(
-          new RTCIceCandidate(candidatePayload)
-        );
-      } catch (error) {
-        console.error(
-          'Error adding received ICE candidate:',
-          error
-        );
-      }
-    },
-    []
-  );
-
-  // =========================================================
-  // REMOVE PEER
-  // =========================================================
+  const handleIncomingIceCandidate = useCallback(async (fromParticipantId, candidatePayload) => {
+    const pc = peerConnections.current[fromParticipantId];
+    if (!pc) return;
+    try {
+      await pc.addIceCandidate(new RTCIceCandidate(candidatePayload));
+    } catch (err) {
+      console.error('Error adding received ICE candidate', err);
+    }
+  }, []);
 
   const removePeer = useCallback((participantId) => {
     const pc = peerConnections.current[participantId];
-
     if (pc) {
       pc.close();
       delete peerConnections.current[participantId];
     }
-
-    delete displayNames.current[participantId];
+    // Stop that peer's translation loop, if one was running
+    const stop = translateLoopStoppers.current[participantId];
+    if (stop) {
+      stop();
+      delete translateLoopStoppers.current[participantId];
+    }
+    delete audioQueues.current[participantId];
 
     setRemoteStreams((prev) => {
       const next = { ...prev };
       delete next[participantId];
       return next;
     });
+    setSubtitles((prev) => {
+      const next = { ...prev };
+      delete next[participantId];
+      return next;
+    });
   }, []);
 
-  // =========================================================
-  // SIGNALING MESSAGE
-  // =========================================================
+  // --- NEW: the continuous "record 3s -> send -> repeat" loop ---
+  // One of these runs per remote peer that needs translating. It keeps
+  // going until removePeer() or the component unmounts calls its
+  // returned stop function.
+  const startContinuousTranslation = useCallback(
+    (peerId, stream, peerSpokenLanguage) => {
+      let stopped = false;
 
-  const handleSignalingMessage = useCallback(
-    (msg) => {
-      switch (msg.type) {
-        case 'existing-peers':
-          msg.peers.forEach((peer) => {
-            displayNames.current[peer.participantId] =
-              peer.displayName;
+      const recordAndSendOneChunk = () => {
+        if (stopped) return;
 
-            createOfferTo(peer.participantId);
-          });
-          break;
-
-        case 'peer-joined':
-          displayNames.current[msg.participantId] =
-            msg.displayName;
-          break;
-
-        case 'offer':
-          handleIncomingOffer(
-            msg.from,
-            msg.payload
-          );
-          break;
-
-        case 'answer':
-          handleIncomingAnswer(
-            msg.from,
-            msg.payload
-          );
-          break;
-
-        case 'ice-candidate':
-          handleIncomingIceCandidate(
-            msg.from,
-            msg.payload
-          );
-          break;
-
-        case 'peer-left':
-          removePeer(msg.participantId);
-          break;
-
-        default:
-          console.log(
-            'Unknown signaling message:',
-            msg.type
-          );
-      }
-    },
-    [
-      createOfferTo,
-      handleIncomingOffer,
-      handleIncomingAnswer,
-      handleIncomingIceCandidate,
-      removePeer
-    ]
-  );
-
-  // =========================================================
-  // WEBSOCKET SIGNALING
-  // =========================================================
-
-  const {
-    connected,
-    myParticipantId,
-    sendSignal
-  } = useSignalingSocket(
-    meetingId,
-    participantToken,
-    handleSignalingMessage
-  );
-
-  // Keep latest sendSignal inside ref
-  useEffect(() => {
-    sendSignalRef.current = sendSignal;
-  }, [sendSignal]);
-
-  // =========================================================
-  // GET CAMERA + MICROPHONE
-  // =========================================================
-
-  useEffect(() => {
-    let cancelled = false;
-
-    navigator.mediaDevices
-      .getUserMedia({
-        audio: true,
-        video: true
-      })
-      .then((stream) => {
-        if (cancelled) {
-          stream.getTracks().forEach((track) => {
-            track.stop();
-          });
+        let recorder;
+        try {
+          recorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+        } catch (err) {
+          console.error('MediaRecorder not supported for this stream:', err);
           return;
         }
 
-        localStreamRef.current = stream;
-        setLocalStream(stream);
-      })
-      .catch((error) => {
-        console.error(
-          'Could not access camera/microphone:',
-          error
-        );
-      });
+        const chunks = [];
+        recorder.ondataavailable = (e) => {
+          if (e.data.size > 0) chunks.push(e.data);
+        };
 
-    return () => {
-      cancelled = true;
+        recorder.onstop = () => {
+          const blob = new Blob(chunks, { type: 'audio/webm' });
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const base64Audio = reader.result.split(',')[1];
+            sendSignal('translate-request', null, {
+              audioBase64: base64Audio,
+              sourceLanguageCode: peerSpokenLanguage,
+              targetLanguageCode: myListeningLanguage,
+              sourceParticipantId: peerId,
+            });
+          };
+          reader.readAsDataURL(blob);
 
-      localStreamRef.current
-        ?.getTracks()
-        .forEach((track) => {
-          track.stop();
-        });
-    };
+          // Immediately start capturing the NEXT chunk — this is what
+          // makes it continuous/live instead of a one-shot recording.
+          if (!stopped) recordAndSendOneChunk();
+        };
+
+      //   recorder.start(); //this
+      //   setTimeout(() => {
+      //     if (recorder.state !== 'inactive') recorder.stop();
+      //   }, TRANSLATE_CHUNK_MS);
+      // };
+      // replaced with this ⬇️ 
+      try { recorder.start(); } catch (err) { console.warn('MediaRecorder.start() failed, retrying shortly:', err); setTimeout(() => { if (!stopped) recordAndSendOneChunk(); }, 500); return; } setTimeout(() => { if (recorder.state !== 'inactive') recorder.stop(); }, TRANSLATE_CHUNK_MS);
+};
+      // ===============
+
+      recordAndSendOneChunk();
+
+      const stop = () => {
+        stopped = true;
+      };
+      translateLoopStoppers.current[peerId] = stop;
+    },
+    [sendSignal, myListeningLanguage]
+  );
+
+  // --- NEW: plays translated audio clips for a peer ONE AT A TIME, in
+  //     the order they arrive, so overlapping chunks don't talk over
+  //     each other. ---
+  const handleTranslateResponse = useCallback((msg) => {
+    const peerId = msg.sourceParticipantId;
+    if (!peerId) return;
+
+    setSubtitles((prev) => ({
+      ...prev,
+      [peerId]: { originalText: msg.originalText, translatedText: msg.translatedText },
+    }));
+
+    if (!msg.translatedAudioBase64) return; // e.g. the chunk was silence
+
+    if (!audioQueues.current[peerId]) {
+      audioQueues.current[peerId] = { queue: [], playing: false };
+    }
+    const state = audioQueues.current[peerId];
+    state.queue.push(msg.translatedAudioBase64);
+    playNextInQueue(peerId);
   }, []);
 
-  // =========================================================
-  // MICROPHONE TOGGLE
-  // =========================================================
+  const playNextInQueue = (peerId) => {
+    const state = audioQueues.current[peerId];
+    if (!state || state.playing || state.queue.length === 0) return;
+
+    state.playing = true;
+    const base64Audio = state.queue.shift();
+    const audio = new Audio('data:audio/wav;base64,' + base64Audio);
+
+    audio.onended = () => {
+      state.playing = false;
+      playNextInQueue(peerId);
+    };
+    audio.onerror = () => {
+      state.playing = false;
+      playNextInQueue(peerId);
+    };
+
+    audio.play().catch((err) => {
+      console.error('Could not play translated audio:', err);
+      state.playing = false;
+    });
+  };
 
   const toggleMic = useCallback(() => {
     const stream = localStreamRef.current;
-
     if (!stream) return;
-
     const audioTrack = stream.getAudioTracks()[0];
-
-    if (!audioTrack) return;
-
-    audioTrack.enabled = !audioTrack.enabled;
-
-    setMicEnabled(audioTrack.enabled);
+    if (audioTrack) {
+      audioTrack.enabled = !audioTrack.enabled;
+      setMicEnabled(audioTrack.enabled);
+    }
   }, []);
-
-  // =========================================================
-  // CAMERA TOGGLE
-  // =========================================================
 
   const toggleCam = useCallback(() => {
     const stream = localStreamRef.current;
-
     if (!stream) return;
-
     const videoTrack = stream.getVideoTracks()[0];
-
-    if (!videoTrack) return;
-
-    videoTrack.enabled = !videoTrack.enabled;
-
-    setCamEnabled(videoTrack.enabled);
+    if (videoTrack) {
+      videoTrack.enabled = !videoTrack.enabled;
+      setCamEnabled(videoTrack.enabled);
+    }
   }, []);
-
-  // =========================================================
-  // LEAVE CALL
-  // =========================================================
 
   const leaveCall = useCallback(() => {
-    Object.values(peerConnections.current).forEach(
-      (pc) => {
-        pc.close();
-      }
-    );
-
+    Object.values(peerConnections.current).forEach((pc) => pc.close());
     peerConnections.current = {};
-
-    localStreamRef.current
-      ?.getTracks()
-      .forEach((track) => {
-        track.stop();
-      });
-
-    localStreamRef.current = null;
-
-    setLocalStream(null);
+    Object.values(translateLoopStoppers.current).forEach((stop) => stop());
+    translateLoopStoppers.current = {};
+    localStreamRef.current?.getTracks().forEach((t) => t.stop());
     setRemoteStreams({});
+    setSubtitles({});
   }, []);
-
-  // =========================================================
-  // RETURN
-  // =========================================================
 
   return {
     connected,
     myParticipantId,
     localStream,
     remoteStreams,
+    subtitles,
     micEnabled,
     camEnabled,
     toggleMic,
     toggleCam,
-    leaveCall
-  }; 
+    leaveCall,
+  };
 }

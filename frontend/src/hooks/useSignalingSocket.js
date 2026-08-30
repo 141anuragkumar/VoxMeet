@@ -27,11 +27,20 @@ export function useSignalingSocket(
       return;
     }
 
-    const wsUrl =
-      `ws://localhost:8080/ws/signaling` +
-      `?meetingId=${encodeURIComponent(meetingId)}` +
-      `&token=${encodeURIComponent(participantToken)}`;
+    // const wsUrl =
+    //   `ws://localhost:8080/ws/signaling` +
+    //   `?meetingId=${encodeURIComponent(meetingId)}` +
+    //   `&token=${encodeURIComponent(participantToken)}`;
 
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+const host = window.location.hostname;
+
+const wsUrl =
+  `${protocol}//${host}:8080/ws/signaling` +
+  `?meetingId=${encodeURIComponent(meetingId)}` +
+  `&token=${encodeURIComponent(participantToken)}`;
+
+  // ⬆️change after testing
     const ws = new WebSocket(wsUrl);
 
     wsRef.current = ws;
