@@ -18,5 +18,22 @@
 # Step 6 You are now ready for a professional webinar - enjoy👍
 <img width="1910" height="990" alt="image" src="https://github.com/user-attachments/assets/3894393e-a02e-4fe5-8899-db2417c63050" />
 
+## Today, I am introducing the new UI of my app ⬇️😊(02-sep-26,01:46 AM)
+# Home page
+<img width="1871" height="1026" alt="image" src="https://github.com/user-attachments/assets/5b8ba953-9d64-4fb5-9c4c-401e927b2a48" />
+
+# New Meeting
+<img width="1863" height="1003" alt="image" src="https://github.com/user-attachments/assets/00a6c8d2-bfe8-4aad-aeab-c5115a4d78d6" />
+
+# Select preferred language and join meeting
+<img width="1853" height="1006" alt="image" src="https://github.com/user-attachments/assets/23680557-9dfb-4bb9-b060-ef51e4ed27eb" />
+
+# your meeting room
+<img width="1896" height="1035" alt="image" src="https://github.com/user-attachments/assets/8c03b833-b6c7-4a3e-be7b-7dbc0c1f6c56" />
+
+
+
+
+
 
 
