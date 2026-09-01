@@ -2,15 +2,6 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import apiClient from '../api/apiClient';
 
-// UPDATED for live-translate: the join screen now asks two questions
-// instead of just a name:
-//   1. "I will speak in" -> sent to the backend, baked into this
-//      person's participant token, and broadcast to everyone else so
-//      their browsers know what language to translate FROM.
-//   2. "I want to hear in" -> kept ENTIRELY client-side (never sent to
-//      the backend) — it only controls what this browser requests
-//      translations INTO for incoming audio. Different people in the
-//      same call can each choose a different listening language.
 const LANGUAGE_OPTIONS = [
   { code: 'hi-IN', label: 'Hindi' },
   { code: 'en-IN', label: 'English' },
@@ -48,35 +39,23 @@ export default function Join() {
         state: {
           participantToken: res.data.participantToken,
           displayName,
-          spokenLanguageCode,   // what I speak (also embedded server-side in my token)
-          myListeningLanguage,  // what I want to HEAR — purely local preference
+          spokenLanguageCode,
+          myListeningLanguage,
         },
       });
-    // } catch (err) {
-    //   setError(err.response?.data?.error || 'Could not join meeting. Check the meeting ID.');
-    // } finally {
-// -----------------------------
-    }catch (err) {
-  console.error('JOIN ERROR:', err);
-  console.error('STATUS:', err.response?.status);
-  console.error('DATA:', err.response?.data);
-  console.error('URL:', err.config?.url);
-
-  setError(
-    `Join failed | Status: ${err.response?.status || 'No response'} | ${
-      JSON.stringify(err.response?.data || err.message)
-    }`
-  );
-} finally {
-  // -------------------
+    } catch (err) {
+      setError(err.response?.data?.error || 'Could not join meeting. Check the meeting ID.');
+    } finally {
       setLoading(false);
     }
   };
 
   return (
     <div style={styles.page}>
-      <form onSubmit={handleJoin} style={styles.form}>
-        <h2>Join Meeting</h2>
+      <div style={styles.logo} onClick={() => navigate('/')}>VoxMeet</div>
+
+      <form onSubmit={handleJoin} style={styles.card}>
+        <h2 style={styles.heading}>Join Meeting</h2>
 
         {error && <div style={styles.error}>{error}</div>}
 
@@ -89,22 +68,22 @@ export default function Join() {
           style={styles.input}
         />
 
-        <label style={styles.label}>I will speak in:</label>
+        <label style={styles.label}>I will speak in</label>
         <select
           value={spokenLanguageCode}
           onChange={(e) => setSpokenLanguageCode(e.target.value)}
-          style={styles.input}
+          style={styles.select}
         >
           {LANGUAGE_OPTIONS.map((lang) => (
             <option key={lang.code} value={lang.code}>{lang.label}</option>
           ))}
         </select>
 
-        <label style={styles.label}>I want to hear others in:</label>
+        <label style={styles.label}>I want to hear others in</label>
         <select
           value={myListeningLanguage}
           onChange={(e) => setMyListeningLanguage(e.target.value)}
-          style={styles.input}
+          style={styles.select}
         >
           {LANGUAGE_OPTIONS.map((lang) => (
             <option key={lang.code} value={lang.code}>{lang.label}</option>
@@ -112,11 +91,11 @@ export default function Join() {
         </select>
 
         <p style={styles.hint}>
-          Anyone speaking in a different language than you chose above will
-          be automatically translated live — no buttons needed during the call.
+          Anyone speaking a different language will be translated live —
+          no buttons needed once you're in.
         </p>
 
-        <button type="submit" disabled={loading} style={styles.button}>
+        <button type="submit" disabled={loading} style={styles.primaryButton}>
           {loading ? 'Joining...' : 'Join Meeting'}
         </button>
       </form>
@@ -124,12 +103,20 @@ export default function Join() {
   );
 }
 
+const COLORS = {
+  cream: '#FAF6EF', surface: '#FFFFFF', ink: '#20281F', inkSoft: '#5B6259',
+  teal: '#1B6B63', tealDark: '#154F49', marigold: '#E8A33D', border: '#E4DCC8',
+};
+
 const styles = {
-  page: { display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', backgroundColor: '#111' },
-  form: { display: 'flex', flexDirection: 'column', gap: 8, width: 340, padding: 24, backgroundColor: '#1a1a1a', borderRadius: 8, color: 'white' },
-  input: { padding: 10, borderRadius: 4, border: '1px solid #444', backgroundColor: '#222', color: 'white' },
-  label: { fontSize: 13, color: '#aaa', marginTop: 6 },
-  button: { padding: 10, borderRadius: 4, border: 'none', backgroundColor: '#1565C0', color: 'white', cursor: 'pointer', fontSize: 14, marginTop: 10 },
-  error: { color: '#e57373', fontSize: 13 },
-  hint: { fontSize: 12, color: '#777', marginTop: 4, lineHeight: 1.4 },
+  page: { minHeight: '100vh', backgroundColor: COLORS.cream, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: "'Inter', sans-serif", gap: 32 },
+  logo: { fontSize: 22, fontWeight: 700, color: COLORS.tealDark, cursor: 'pointer' },
+  card: { display: 'flex', flexDirection: 'column', gap: 8, width: 380, padding: 32, backgroundColor: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 16 },
+  heading: { fontFamily: "'Fraunces', Georgia, serif", fontSize: 24, fontWeight: 600, color: COLORS.ink, margin: '0 0 8px' },
+  input: { padding: 12, borderRadius: 10, border: `1px solid ${COLORS.border}`, backgroundColor: COLORS.cream, color: COLORS.ink, fontSize: 14, outline: 'none' },
+  select: { padding: 12, borderRadius: 10, border: `1px solid ${COLORS.border}`, backgroundColor: COLORS.cream, color: COLORS.ink, fontSize: 14, outline: 'none' },
+  label: { fontSize: 13, color: COLORS.inkSoft, marginTop: 4 },
+  primaryButton: { padding: 12, borderRadius: 24, border: 'none', backgroundColor: COLORS.marigold, color: COLORS.ink, cursor: 'pointer', fontSize: 14, fontWeight: 700, marginTop: 12 },
+  error: { color: '#B3441E', fontSize: 13, backgroundColor: '#FBEAE3', padding: '8px 12px', borderRadius: 8 },
+  hint: { fontSize: 12, color: COLORS.inkSoft, lineHeight: 1.4, marginTop: 6 },
 };

@@ -285,7 +285,7 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
           };
           reader.readAsDataURL(blob);
 
-          // Immediately start capturing the NEXT chunk — this is what
+          // Immediately start capturing the NEXT chunk - this is what
           // makes it continuous/live instead of a one-shot recording.
           if (!stopped) recordAndSendOneChunk();
         };

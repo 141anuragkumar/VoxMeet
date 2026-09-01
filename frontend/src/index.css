@@ -6,6 +6,12 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+ /* body {
+  font-family: 'Tangerine', serif;
+  font-size: 48px;
+  text-shadow: 4px 4px 4px #aaa;
+} */               
+ /* shadow text */
 
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
