@@ -52,7 +52,10 @@ export default function MeetingRoom() {
         {connected ? `Connected — listening in ${myListeningLanguage}` : 'Connecting...'}
       </div>
 
-      <div style={{ ...styles.grid, gridTemplateColumns: gridColumns(tileCount) }}>
+      <div style={{
+        ...styles.grid,
+        gridTemplateColumns: gridColumns(tileCount),
+      }}>
         <VideoTile
           stream={localStream}
           displayName={displayName || 'You'}
@@ -95,11 +98,68 @@ function gridColumns(count) {
 }
 
 const styles = {
-  page: { display: 'flex', flexDirection: 'column', height: '100vh', backgroundColor: '#111', color: 'white' },
-  statusBar: { padding: 8, textAlign: 'center', fontSize: 13, color: '#999' },
-  grid: { flex: 1, display: 'grid', gap: 12, padding: 16, alignContent: 'center' },
-  controlBar: { display: 'flex', justifyContent: 'center', gap: 12, padding: 16, backgroundColor: '#1a1a1a' },
-  controlButton: { padding: '10px 20px', borderRadius: 6, border: 'none', backgroundColor: '#333', color: 'white', cursor: 'pointer', fontSize: 14 },
-  leaveButton: { backgroundColor: '#c62828' },
-  centeredMessage: { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', color: 'white', backgroundColor: '#111', gap: 16 },
+  page: {
+    display: 'flex',
+    flexDirection: 'column',
+    height: '100vh',
+    minHeight: 0,
+    overflow: 'hidden',
+    backgroundColor: '#111',
+    color: 'white',
+  },
+
+  statusBar: {
+    flex: '0 0 auto',
+    padding: 8,
+    textAlign: 'center',
+    fontSize: 13,
+    color: '#999',
+  },
+
+  grid: {
+    flex: '1 1 0',
+    minHeight: 0,
+    minWidth: 0,
+    display: 'grid',
+    gap: 12,
+    padding: 16,
+    alignContent: 'stretch',
+    gridAutoRows: 'minmax(0, 1fr)',
+    overflow: 'hidden',
+  },
+
+  controlBar: {
+    flex: '0 0 auto',
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 12,
+    padding: 16,
+    backgroundColor: '#1a1a1a',
+  },
+
+  controlButton: {
+    padding: '10px 20px',
+    borderRadius: 6,
+    border: 'none',
+    backgroundColor: '#333',
+    color: 'white',
+    cursor: 'pointer',
+    fontSize: 14,
+  },
+
+  leaveButton: {
+    backgroundColor: '#c62828',
+  },
+
+  centeredMessage: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: '100vh',
+    color: 'white',
+    backgroundColor: '#111',
+    gap: 16,
+  },
 };

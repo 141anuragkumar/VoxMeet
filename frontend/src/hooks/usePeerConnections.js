@@ -247,10 +247,6 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
     });
   }, []);
 
-  // --- NEW: the continuous "record 3s -> send -> repeat" loop ---
-  // One of these runs per remote peer that needs translating. It keeps
-  // going until removePeer() or the component unmounts calls its
-  // returned stop function.
   const startContinuousTranslation = useCallback(
     (peerId, stream, peerSpokenLanguage) => {
       let stopped = false;
@@ -271,8 +267,23 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
           if (e.data.size > 0) chunks.push(e.data);
         };
 
-        recorder.onstop = () => {
+        recorder.onstop = async () => {
           const blob = new Blob(chunks, { type: 'audio/webm' });
+
+          // NEW: check if this chunk actually contains speech before
+          // wasting an API call on it. "Kabhi kabhi khaali text aata
+          // hai" was almost certainly caused by chunks that captured
+          // mostly silence (natural pauses between sentences) — Sarvam's
+          // STT correctly returns blank for silence, but we were still
+          // burning a full API round-trip (and the 1.5s rate-limit
+          // window) on it every time. Skipping silent chunks lets the
+          // NEXT chunk (which might contain real speech) get sent sooner.
+          const hasSpeech = await hasAudioSignal(blob);
+          if (!hasSpeech) {
+            if (!stopped) recordAndSendOneChunk();
+            return;
+          }
+
           const reader = new FileReader();
           reader.onloadend = () => {
             const base64Audio = reader.result.split(',')[1];
@@ -285,20 +296,15 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
           };
           reader.readAsDataURL(blob);
 
-          // Immediately start capturing the NEXT chunk - this is what
+          // Immediately start capturing the NEXT chunk — this is what
           // makes it continuous/live instead of a one-shot recording.
           if (!stopped) recordAndSendOneChunk();
         };
 
-      //   recorder.start(); //this
-      //   setTimeout(() => {
-      //     if (recorder.state !== 'inactive') recorder.stop();
-      //   }, TRANSLATE_CHUNK_MS);
-      // };
-      // replaced with this ⬇️ 
+
+        
       try { recorder.start(); } catch (err) { console.warn('MediaRecorder.start() failed, retrying shortly:', err); setTimeout(() => { if (!stopped) recordAndSendOneChunk(); }, 500); return; } setTimeout(() => { if (recorder.state !== 'inactive') recorder.stop(); }, TRANSLATE_CHUNK_MS);
-};
-      // ===============
+}
 
       recordAndSendOneChunk();
 
@@ -310,9 +316,7 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
     [sendSignal, myListeningLanguage]
   );
 
-  // --- NEW: plays translated audio clips for a peer ONE AT A TIME, in
-  //     the order they arrive, so overlapping chunks don't talk over
-  //     each other. ---
+  
   const handleTranslateResponse = useCallback((msg) => {
     const peerId = msg.sourceParticipantId;
     if (!peerId) return;
@@ -322,7 +326,7 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
       [peerId]: { originalText: msg.originalText, translatedText: msg.translatedText },
     }));
 
-    if (!msg.translatedAudioBase64) return; // e.g. the chunk was silence
+    if (!msg.translatedAudioBase64) return; 
 
     if (!audioQueues.current[peerId]) {
       audioQueues.current[peerId] = { queue: [], playing: false };

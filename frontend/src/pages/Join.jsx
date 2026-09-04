@@ -91,7 +91,7 @@ export default function Join() {
         </select>
 
         <p style={styles.hint}>
-          Anyone speaking a different language will be translated live —
+          Anyone speaking a different language will be translated live -
           no buttons needed once you're in.
         </p>
 

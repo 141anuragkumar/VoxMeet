@@ -17,9 +17,7 @@ export default function Dashboard() {
       navigate('/login');
       return;
     }
-    // FIX: if Home.jsx (or Login.jsx's post-login continuation) already
-    // created a meeting and sent it here via navigation state, show that
-    // meeting's link immediately instead of the "create a meeting" form.
+    
     if (location.state?.meeting) {
       setMeeting(location.state.meeting);
     }
@@ -66,7 +64,7 @@ export default function Dashboard() {
 
       <main style={styles.main}>
         <h1 style={styles.heading}>Start a new meeting</h1>
-        <p style={styles.subheading}>Give it a name, or leave it blank.</p>
+        <p style={styles.subheading}>Give It A Good Name</p>
 
         {!meeting ? (
           <form onSubmit={handleCreateMeeting} style={styles.card}>
@@ -85,7 +83,7 @@ export default function Dashboard() {
         ) : (
           <div style={styles.card}>
             <p style={styles.meetingTitleLabel}>{meeting.title}</p>
-            <p style={styles.shareHint}>Share this link so others can join:</p>
+            <p style={styles.shareHint}>Share this link so others can join</p>
             <div style={styles.linkRow}>
               <input readOnly value={meeting.joinLink} style={styles.linkInput} />
 
@@ -97,7 +95,7 @@ export default function Dashboard() {
                   ...(copied ? styles.copyButtonActive : {}),
                 }}
               >
-                {copied ? 'Copied!' : 'Copy'}
+                {copied ? 'Copied' : 'Copy'}
               </button> 
               
 

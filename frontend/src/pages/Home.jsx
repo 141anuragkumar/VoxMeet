@@ -37,6 +37,7 @@ export default function Home() {
   const timeLabel = now.toLocaleTimeString(undefined, {
     hour: 'numeric',
     minute: '2-digit',
+    second:'2-digit',
   });
 
   const handleNewMeeting = async () => {
@@ -169,9 +170,12 @@ const styles = {
     minHeight: '100vh',
     backgroundColor: COLORS.cream,
     color: COLORS.ink,
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+    // fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+  fontFamily: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
     display: 'flex',
     flexDirection: 'column',
+    position:'relative', //edited
+
   },
   header: {
     display: 'flex',
@@ -185,11 +189,11 @@ const styles = {
     color: COLORS.tealDark,
     letterSpacing: '-0.02em',
   },
-  
   headerActions: {
     display: 'flex',
     alignItems: 'center',
     gap: 16,
+
   },
   userGreeting: {
     fontSize: 14,
@@ -304,6 +308,14 @@ const styles = {
   rightColumn: {
     display: 'flex',
     justifyContent: 'center',
+    // ----edited
+    position:'absolute',
+    top:80,
+    right:40,
+    display:'flex',
+    justifyContent:'center',
+    width:120,
+    // ----edited
   },
   clockCard: {
     // backgroundColor: COLORS.surface,
@@ -313,7 +325,10 @@ const styles = {
     textAlign: 'center',
   },
   time: {
-    fontFamily: "'Fraunces', Georgia, serif",
+    // fontFamily: "'Fraunces', Georgia, serif",
+    fontFamily: "'Manrope', sans-serif",
+    // fontFamily: "'Space Grotesk', sans-serif",
+    
     fontSize: 20,//48
     fontWeight: 600,
     color: COLORS.tealDark,
@@ -324,4 +339,7 @@ const styles = {
     color: COLORS.inkSoft,
     marginTop: 10,//10
   },
+  clockCard:{
+    textAlign:'left'
+  }
 };
