@@ -9,6 +9,11 @@ const ICE_SERVERS = [{ urls: 'stun:stun.l.google.com:19302' }];
 // starting point — this is exactly the kind of number worth tuning and
 // reporting on in your project write-up.
 const TRANSLATE_CHUNK_MS = 3000;
+// edited ⬇️
+const hasAudioSignal = async (blob) => {
+  return blob && blob.size > 0;
+};
+// edited ⬆️ 
 
 // UPDATED for live-translate: this hook now does three jobs instead of
 // two — WebRTC mesh (as before), PLUS automatically capturing each
@@ -181,6 +186,7 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
       peerConnections.current[remoteParticipantId] = pc;
       return pc;
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [sendSignal, myListeningLanguage]
   );
 
@@ -334,6 +340,7 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
     const state = audioQueues.current[peerId];
     state.queue.push(msg.translatedAudioBase64);
     playNextInQueue(peerId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const playNextInQueue = (peerId) => {

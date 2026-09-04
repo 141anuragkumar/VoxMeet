@@ -1,18 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../api/apiClient';
-// import Home from './pages/Home';
-
-// This is the public landing page — the FIRST thing anyone sees, logged
-// in or not. Two separate paths live side by side, exactly like Google
-// Meet:
-//   1. HOST path — "New meeting" requires a signed-in account (creating
-//      a meeting needs a JWT). If not logged in, clicking it sends you
-//      to Sign In first.
-//   2. GUEST path — "Enter a code or link" needs NO account at all. A
-//      guest pastes a code/link, types a name on the next screen, and
-//      joins directly — this is the flow for someone who received a
-//      shared meeting link and was never asked to make an account.
+import { CalendarDays } from 'lucide-react';//for premium logo like calander
 export default function Home() {
   const navigate = useNavigate();
   const [now, setNow] = useState(new Date());
@@ -55,9 +44,6 @@ export default function Home() {
       setCreating(false);
     }
   };
-
-  // Accepts either a raw meeting ID or a full pasted link
-  // (e.g. http://localhost:3000/join/<id>) and extracts the ID.
   const extractMeetingId = (input) => {
     const trimmed = input.trim();
     const parts = trimmed.split('/').filter(Boolean);
@@ -143,10 +129,15 @@ export default function Home() {
         </div>
 
         <div style={styles.rightColumn}>
-          <div style={styles.clockCard}>
-            <div style={styles.time}>{timeLabel}</div>
-            <div style={styles.date}>{dateLabel}</div>
+         <div style={styles.clockCard}> 
+              <div style={styles.time}>{timeLabel}</div>
+
+          <div style={styles.date}>
+            <CalendarDays size={22} strokeWidth={2} />
+            
+            <span>{dateLabel}</span>
           </div>
+        </div>
         </div>
       </main>
     </div>
@@ -171,10 +162,11 @@ const styles = {
     backgroundColor: COLORS.cream,
     color: COLORS.ink,
     // fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
-  fontFamily: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+    fontFamily: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
     display: 'flex',
     flexDirection: 'column',
-    position:'relative', //edited
+    position:'relative',
+    boxSizing:'barder-box', //edited
 
   },
   header: {
@@ -217,9 +209,11 @@ const styles = {
     gap: 80,
     padding: '40px 40px 100px',
     flexWrap: 'wrap',
-    maxWidth: 1100,
     margin: '0 auto',
     width: '100%',
+    maxWidth: 'none',//edited
+    boxSizing:'border-box',//edited
+
   },
   leftColumn: {
     maxWidth: 440,
@@ -308,38 +302,35 @@ const styles = {
   rightColumn: {
     display: 'flex',
     justifyContent: 'center',
-    // ----edited
     position:'absolute',
     top:80,
     right:40,
-    display:'flex',
-    justifyContent:'center',
     width:120,
-    // ----edited
   },
   clockCard: {
     // backgroundColor: COLORS.surface,
     // border: `1px solid ${COLORS.border}`,
     // borderRadius: 15,//20
     // padding: '10px 10px', //40px 56px
-    textAlign: 'center',
+    textAlign:'left',
   },
   time: {
     // fontFamily: "'Fraunces', Georgia, serif",
     fontFamily: "'Manrope', sans-serif",
     // fontFamily: "'Space Grotesk', sans-serif",
-    
+    textAlign:'left',
     fontSize: 20,//48
     fontWeight: 600,
     color: COLORS.tealDark,
     lineHeight: 0.5,//1
   },
   date: {
-    fontSize: 10,//15
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+    fontSize: 14,
     color: COLORS.inkSoft,
-    marginTop: 10,//10
+    marginTop: 10,
+    whiteSpace: 'nowrap',
   },
-  clockCard:{
-    textAlign:'left'
-  }
 };
