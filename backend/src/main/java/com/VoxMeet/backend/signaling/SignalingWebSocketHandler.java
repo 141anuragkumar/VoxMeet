@@ -20,14 +20,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
-// UPDATED for live-translate:
-//   1. "existing-peers" / "peer-joined" now include each participant's
-//      spokenLanguage (from their token), not just displayName.
-//   2. "translate-request" now carries a "sourceParticipantId" — since a
-//      listener in a group call may be auto-translating audio from
-//      MULTIPLE speakers at once, the response must say WHICH speaker's
-//      audio it belongs to, or the frontend can't route the translated
-//      audio to the right video tile.
 @Component
 public class SignalingWebSocketHandler extends TextWebSocketHandler {
 
@@ -148,10 +140,7 @@ public class SignalingWebSocketHandler extends TextWebSocketHandler {
     }
 
     // Expected payload now includes "sourceParticipantId" — WHOSE audio
-    // this chunk came from (a remote peer's stream, captured on the
-    // listener's own browser). We just echo it back unchanged in the
-    // response so the frontend knows which video tile to attach the
-    // translated audio to.
+    // this chunk came from
     private void handleTranslateRequest(WebSocketSession session, String participantId, JsonNode incoming) {
         long now = System.currentTimeMillis();
         Long lastRequest = lastTranslateRequestTime.get(participantId);

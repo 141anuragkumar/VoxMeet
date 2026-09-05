@@ -3,9 +3,9 @@ package com.VoxMeet.backend.dto;
 import java.util.UUID;
 
 // The participantToken is what the frontend will later hand to the
-// WebSocket signaling server (Phase 1 Step 3) to prove "I'm allowed to
+// WebSocket signaling server to prove "I'm allowed to
 // be in this specific meeting room". It is NOT the same as the login
-// JWT from the Auth module — it's short-lived and scoped to one meeting.
+// JWT from the Auth module, it's short-lived and scoped to one meeting.
 public class GuestJoinResponse {
 
     private UUID meetingId;

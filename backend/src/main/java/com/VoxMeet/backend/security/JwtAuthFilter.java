@@ -19,7 +19,7 @@ import java.io.IOException;
 // reaches any @Controller. Its job: look for "Authorization: Bearer <token>",
 // validate it, and if valid, tell Spring Security "this request is authenticated".
 //
-// This is what makes the whole system STATELESS — the server holds no
+// This is what makes the whole system STATELESS - the server holds no
 // session data; every request proves who it is via the token itself.
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {

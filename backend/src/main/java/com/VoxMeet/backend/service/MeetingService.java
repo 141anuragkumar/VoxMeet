@@ -70,7 +70,7 @@ public class MeetingService {
     // UPDATED for live-translate: spokenLanguageCode from the request is
     // now baked into the participant token, so every other participant
     // automatically knows what language to translate FROM for this person
-    // — no need to ask again mid-call.
+    // no need to ask again mid-call.
     public GuestJoinResponse guestJoin(UUID meetingId, GuestJoinRequest request) {
         Meeting meeting = meetingRepository.findById(meetingId)
                 .orElseThrow(() -> new IllegalArgumentException("Meeting not found"));

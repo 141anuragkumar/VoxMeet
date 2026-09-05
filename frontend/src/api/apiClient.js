@@ -1,25 +1,20 @@
 import axios from 'axios';
 
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8080';
+
 const apiClient = axios.create({
-  baseURL: 'http://localhost:8080/api', //these two line change after testing(esko use kea hai sirf testing ke lea taaki alag alag device per test ker sake ki application properly work kr rha ai ya nhi)
-  // const apiClient = axios.create({
-  // baseURL: 'http://10.227.106.58:8080/api', //⬅️yahan tek
+  baseURL: `${BACKEND_URL}/api`,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-apiClient.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('accessToken');
+apiClient.interceptors.request.use((config) => {
+  const token = localStorage.getItem('accessToken');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
 
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
-
-export default apiClient; 
+export default apiClient;

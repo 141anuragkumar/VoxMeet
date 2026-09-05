@@ -2,10 +2,7 @@ import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { usePeerConnections } from '../hooks/usePeerConnections';
 import VideoTile from '../components/VideoTile';
 
-// UPDATED for live-translate: no "Translate" button anywhere on this
-// screen. Translation is fully automatic — it starts the moment a
-// differently-spoken-language peer's video arrives, driven entirely by
-// the languages chosen back on the Join page.
+// live-translate
 export default function MeetingRoom() {
   const { meetingId } = useParams();
   const location = useLocation();
@@ -77,10 +74,10 @@ export default function MeetingRoom() {
 
       <div style={styles.controlBar}>
         <button onClick={toggleMic} style={styles.controlButton}>
-          {micEnabled ? '🎤 Mute' : '🔇 Unmute'}
+          {micEnabled ? 'Mute' : 'Unmute'}
         </button>
         <button onClick={toggleCam} style={styles.controlButton}>
-          {camEnabled ? '📹 Stop Video' : '📷 Start Video'}
+          {camEnabled ? 'Stop Video' : 'Start Video'}
         </button>
         <button onClick={handleLeave} style={{ ...styles.controlButton, ...styles.leaveButton }}>
           Leave Meeting

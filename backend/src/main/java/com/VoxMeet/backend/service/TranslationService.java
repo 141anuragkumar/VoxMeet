@@ -17,16 +17,8 @@ import java.util.Map;
 // This is the ONLY class in the whole app that talks to Sarvam AI. Every
 // other part of the system (the WebSocket handler) just calls
 // translateAudioChunk() and gets a finished result back — it never needs
-// to know these are three separate HTTP calls under the hood. This
-// isolation means if Sarvam ever changes their API, only this one file
-// needs to change.
-//
-// NOTE ON FIELD NAMES: Sarvam's exact JSON response field names can change
-// between API versions. The parsing below tries the field names documented
-// at the time this was written. If a response fails to parse, print
-// `rawResponseBody` (left in as a comment below) to see the actual JSON
-// shape and adjust the `.path("...")` calls accordingly — this is a normal
-// part of integrating with any third-party API, not a bug in your design.
+// to know these are three separate HTTP calls under the hood.
+
 @Service
 public class TranslationService {
 
@@ -35,7 +27,7 @@ public class TranslationService {
     @Value("${sarvam.api.key}")
     private String apiKey;
 
-    // IMPORTANT: RestTemplate has NO timeout by default — a slow or
+    // IMPORTANT: RestTemplate has NO timeout by default - a slow or
     // unresponsive third-party API can hang the calling thread forever.
     // This is almost certainly why the WebSocket call appeared "stuck":
     // there was nothing to time it out. 15s connect / 30s read is
@@ -58,7 +50,7 @@ public class TranslationService {
         System.out.println("[TranslationService] Step 1 done. originalText = " + originalText);
 
         if (originalText == null || originalText.isBlank()) {
-            // Nothing was said in this chunk (silence) — nothing to translate.
+            // Nothing was said in this chunk (silence) - nothing to translate.
             return new TranslationResult("", "", null);
         }
 
@@ -74,8 +66,7 @@ public class TranslationService {
         return new TranslationResult(originalText, translatedText, translatedAudioBase64);
     }
 
-    // --- Step 1: Speech-to-Text (Saaras model) ---
-    // Sends the raw audio bytes as a WAV file in a multipart/form-data request.
+    //Step 1: Speech-to-Text (Saaras model)
     private String speechToText(byte[] audioBytes, String languageCode) {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.MULTIPART_FORM_DATA);
@@ -106,7 +97,7 @@ public class TranslationService {
         return extractField(response.getBody(), "transcript");
     }
 
-    // --- Step 2: Text Translation (Mayura model) ---
+    //  Step 2: Text Translation
     private String translateText(String text, String sourceLanguageCode, String targetLanguageCode) {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -132,11 +123,6 @@ public class TranslationService {
         if (result == null) result = extractField(response.getBody(), "output");
         return result;
     }
-
-    // --- Step 3: Text-to-Speech (Bulbul model) ---
-    // Returns the FIRST audio clip as a base64-encoded WAV string —
-    // exactly what the frontend needs to play via an <audio> element or
-    // the Web Audio API, no server-side decoding required.
     private String textToSpeech(String text, String targetLanguageCode) {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -165,9 +151,7 @@ public class TranslationService {
 
         throw new RuntimeException("Sarvam TTS response had no audio: " + response.getBody());
     }
-
-    // --- Small helper: pull one field out of a raw JSON response string,
-    //     without needing a dedicated DTO class for every Sarvam endpoint. ---
+    
     private String extractField(String rawJson, String fieldName) {
         try {
             JsonNode root = objectMapper.readTree(rawJson);

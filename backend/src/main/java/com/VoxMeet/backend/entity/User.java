@@ -5,7 +5,6 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 // This is the User table. Each row = one registered user.
-// id is a UUID (not auto-increment int) so it's safe to expose in URLs/tokens later.
 @Entity
 @Table(name = "users")
 public class User {

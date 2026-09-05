@@ -19,7 +19,7 @@ public class Meeting {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    // We store just the host's id (not a full @ManyToOne relationship) to
+    // it store just the host's id (not a full @ManyToOne relationship) to
     // keep this module simple and decoupled from the User entity's internals.
     @Column(nullable = false)
     private UUID hostId;

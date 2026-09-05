@@ -4,9 +4,9 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-// DTO = Data Transfer Object. This defines exactly what JSON shape
+// ⭐DTO = Data Transfer Object. This defines exactly what JSON shape
 // the /api/auth/signup endpoint expects in the request body.
-// We NEVER accept a raw User entity directly from the client — that would
+// We NEVER accept a raw User entity directly from the client that would
 // let a client set fields like "id" or "createdAt" themselves.
 public class SignupRequest {
 

@@ -13,7 +13,7 @@ import java.util.UUID;
 // UPDATED for live-translate: the participant token now carries a
 // "spokenLanguage" claim alongside displayName and meetingId. This is the
 // single source of truth other participants rely on to know what
-// language to translate FROM for this person's audio — set once at join
+// language to translate FROM for this person's audio, set once at join
 // time, never re-asked during the call.
 @Component
 public class ParticipantTokenUtil {

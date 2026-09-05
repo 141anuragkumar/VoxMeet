@@ -16,10 +16,7 @@ import java.util.function.Function;
 @Component
 public class JwtUtil {
 
-    // The secret key used to SIGN tokens. Anyone with this key could forge
-    // a valid token, so it must never be committed to GitHub in real projects
-    // (for this project, application.properties is fine, but mention this
-    // tradeoff in your report).
+    // The secret key used to SIGN tokens.
     @Value("${jwt.secret}")
     private String secretKeyString;
 
@@ -55,7 +52,7 @@ public class JwtUtil {
                 .compact();
     }
 
-    // Pulls the email out of a token (the "subject" claim)
+    // Pulls the email out of a token
     public String extractEmail(String token) {
         return extractClaim(token, Claims::getSubject);
     }
@@ -71,7 +68,7 @@ public class JwtUtil {
 
     private Claims extractAllClaims(String token) {
         // If the token was tampered with or the signature doesn't match,
-        // this throws an exception automatically — that's what protects us.
+        // this throws an exception automatically, that's what protects us.
         return Jwts.parser()
                 .verifyWith(getSigningKey())
                 .build()

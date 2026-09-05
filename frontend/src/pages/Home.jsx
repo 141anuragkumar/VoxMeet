@@ -12,7 +12,7 @@ export default function Home() {
   const isLoggedIn = Boolean(localStorage.getItem('accessToken'));
   const userName = localStorage.getItem('userName');
 
-  // Live clock — ticks every second, exactly like the Google Meet home screen.
+  // Live clock - ticks every second, exactly like the Google Meet home screen.
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(timer);
@@ -37,7 +37,7 @@ export default function Home() {
     setCreating(true);
     try {
       const res = await apiClient.post('/meetings', {});
-      navigate('/dashboard', { state: { meeting: res.data } });//-----
+      navigate('/dashboard', { state: { meeting: res.data } });
     } catch (err) {
       setJoinError('Could not start a meeting. Try again.');
     } finally {
@@ -166,7 +166,7 @@ const styles = {
     display: 'flex',
     flexDirection: 'column',
     position:'relative',
-    boxSizing:'barder-box', //edited
+    boxSizing:'barder-box',
 
   },
   header: {
@@ -211,8 +211,8 @@ const styles = {
     flexWrap: 'wrap',
     margin: '0 auto',
     width: '100%',
-    maxWidth: 'none',//edited
-    boxSizing:'border-box',//edited
+    maxWidth: 'none',
+    boxSizing:'border-box',
 
   },
   leftColumn: {

@@ -1,8 +1,5 @@
 package com.VoxMeet.backend.dto;
 
-// What the client receives after a successful signup or login.
-// accessToken: short-lived, sent with every API request
-// refreshToken: long-lived, used later to get a new accessToken without re-login
 public class AuthResponse {
 
     private String accessToken;

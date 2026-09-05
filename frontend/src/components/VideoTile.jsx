@@ -1,14 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 
-// FIX for "video shows but no audio" on mobile/tablet browsers: browsers
-// often SILENTLY block .play() on an unmuted <video> element unless it
-// happens directly inside a user tap/click. Since our video starts
-// playing automatically when a WebRTC track arrives (not inside a click
-// handler), some browsers refuse to play the audio portion at all —
-// with no visible error, which is why it looked like "audio just doesn't
-// work". The fix: detect when play() was blocked, and show a one-time
-// tap overlay that retries play() FROM INSIDE the tap (a real user
-// gesture), which browsers always allow.
 export default function VideoTile({ stream, displayName, isLocal, muted, isBeingTranslated, subtitle }) {
   const videoRef = useRef(null);
   const [needsTapToPlay, setNeedsTapToPlay] = useState(false);
@@ -20,7 +11,7 @@ export default function VideoTile({ stream, displayName, isLocal, muted, isBeing
       const playPromise = videoRef.current.play();
       if (playPromise !== undefined) {
         playPromise.catch(() => {
-          // Autoplay was blocked — show the tap-to-enable overlay instead
+          // Autoplay was blocked - show the tap-to-enable overlay instead
           // of silently failing.
           setNeedsTapToPlay(true);
         });
@@ -51,13 +42,13 @@ export default function VideoTile({ stream, displayName, isLocal, muted, isBeing
 
       {needsTapToPlay && (
         <button onClick={handleTapToPlay} style={styles.tapOverlay}>
-          🔊 Tap to enable audio
+          Tap to enable audio
         </button>
       )}
 
       <div style={styles.label}>
         {displayName}{isLocal ? ' (You)' : ''}
-        {isBeingTranslated && <span style={styles.liveBadge}> 🌐 Live translated</span>}
+        {isBeingTranslated && <span style={styles.liveBadge}> • Live translated</span>}
       </div>
 
       {subtitle?.translatedText && (

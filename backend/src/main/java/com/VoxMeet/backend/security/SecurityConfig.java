@@ -14,12 +14,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
-// FINAL CONSOLIDATED VERSION — this single file replaces every previous
-// version of SecurityConfig.java from Phase 1 Steps 1-3. It contains
-// every public route added so far, plus CORS enabled (needed once the
-// CorsConfig.java bean exists — .cors(Customizer.withDefaults()) tells
-// Spring Security to actually USE that bean; without this line, Spring
-// Security ignores it even if it exists in the application context).
+// this single file replaces every previous
+// version of SecurityConfig.java. It contains
+// every public route added so far.
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
@@ -63,7 +60,7 @@ public class SecurityConfig {
                 // Meeting module
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/meetings/*").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/meetings/*/join").permitAll()
-                // Signaling WebSocket (Phase 1 Step 3 + Phase 3 translation messages) —
+                // Signaling WebSocket
                 // auth is handled INSIDE the handler via participantToken query param
                 .requestMatchers("/ws/**").permitAll()
                 // Everything else requires a valid JWT

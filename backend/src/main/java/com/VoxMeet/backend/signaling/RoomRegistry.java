@@ -12,11 +12,6 @@ import java.util.concurrent.ConcurrentHashMap;
 // a meeting room's live participant list is transient state, it doesn't
 // need to survive a server restart, and keeping it in memory is far faster
 // than round-tripping to Postgres for every join/leave.
-//
-// Limitation to mention in your report: since this is in-memory, it only
-// works with a SINGLE backend server instance. If you ever scaled to
-// multiple server instances, you'd need a shared store (e.g. Redis)
-// instead. Fine for a final year project's scale.
 @Component
 public class RoomRegistry {
 

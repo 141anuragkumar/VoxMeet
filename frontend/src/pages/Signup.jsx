@@ -66,7 +66,7 @@ export default function Signup() {
         </button>
 
         <p style={styles.linkText}>
-          Already have an account? <Link to="/login" style={styles.link}>Log in</Link>
+          Already have an account <Link to="/login" style={styles.link}>Log in</Link>
         </p>
       </form>
     </div>

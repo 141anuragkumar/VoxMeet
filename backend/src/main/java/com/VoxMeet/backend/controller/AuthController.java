@@ -43,7 +43,7 @@ public class AuthController {
 
     // PROTECTED endpoint — JwtAuthFilter must have already validated the
     // token and populated the SecurityContext for this to work.
-    // `Authentication` here is injected by Spring Security automatically.
+    // Authentication here is injected by Spring Security automatically.
     @GetMapping("/me")
     public ResponseEntity<Map<String, String>> me(Authentication authentication) {
         // authentication.getName() returns the "username" we set in

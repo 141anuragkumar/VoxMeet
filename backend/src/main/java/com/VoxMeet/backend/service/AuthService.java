@@ -10,8 +10,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 // This is where the actual business logic lives. Controllers stay "thin"
-// (just receive HTTP requests and call this) — this separation makes the
-// code easier to test and easier to explain in viva.
+// (just receive HTTP requests and call this)
 @Service
 public class AuthService {
 
@@ -31,7 +30,7 @@ public class AuthService {
             throw new IllegalArgumentException("Email is already registered");
         }
 
-        // Hash the password BEFORE saving — the raw password never touches the DB
+        // Hash the password BEFORE saving
         String hashedPassword = passwordEncoder.encode(request.getPassword());
 
         User user = new User(request.getName(), request.getEmail(), hashedPassword);

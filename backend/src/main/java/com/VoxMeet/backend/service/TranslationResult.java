@@ -1,8 +1,8 @@
 package com.VoxMeet.backend.service;
 
 // Simple holder for the three pieces of data produced by one translation
-// pipeline run. Kept as a plain POJO (not an entity) because this is
-// transient, per-request data — nothing here is saved to the database.
+// pipeline run. Kept as a plain POJO because this is
+// transient, per-request data - nothing here is saved to the database.
 public class TranslationResult {
 
     private final String originalText;      // what the speaker actually said (from STT)

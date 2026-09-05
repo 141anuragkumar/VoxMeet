@@ -22,7 +22,7 @@ public class MeetingController {
         this.meetingService = meetingService;
     }
 
-    // PROTECTED — only a logged-in user can create a meeting (see SecurityConfig).
+    // PROTECTED — only a logged-in user can create a meeting.
     // Authentication.getName() gives us the host's email, set by JwtAuthFilter.
     @PostMapping
     public ResponseEntity<MeetingResponse> createMeeting(
@@ -63,8 +63,6 @@ public class MeetingController {
     }
 
     // --- Error handling ---
-    // Different exception types map to different, meaningful HTTP status codes
-    // instead of one generic 500 for everything.
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> handleNotFound(IllegalArgumentException ex) {

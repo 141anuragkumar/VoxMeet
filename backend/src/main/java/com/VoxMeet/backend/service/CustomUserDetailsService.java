@@ -10,8 +10,7 @@ import org.springframework.stereotype.Service;
 import java.util.Collections;
 
 // Spring Security needs a standard way to load "who is this user" during
-// authentication. This class bridges OUR User entity to Spring Security's
-// own UserDetails interface. We use email as the "username" everywhere.
+// authentication.
 @Service
 public class CustomUserDetailsService implements UserDetailsService {
 
@@ -26,10 +25,7 @@ public class CustomUserDetailsService implements UserDetailsService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException("No user found with email: " + email));
 
-        // We're not using roles/authorities yet, so we pass an empty list.
-        // org.springframework.security.core.userdetails.User is Spring's
-        // built-in UserDetails implementation — not to be confused with our
-        // own entity.User.
+       
         return org.springframework.security.core.userdetails.User
                 .withUsername(user.getEmail())
                 .password(user.getPassword()) // already BCrypt-hashed

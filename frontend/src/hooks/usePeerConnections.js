@@ -3,37 +3,33 @@ import { useSignalingSocket } from './useSignalingSocket';
 
 const ICE_SERVERS = [{ urls: 'stun:stun.l.google.com:19302' }];
 
-// How long each auto-captured audio chunk is, in milliseconds. Shorter
-// feels more "live" but risks cutting words at chunk boundaries; longer
-// is more accurate per-chunk but feels laggier. 3s is a reasonable
-// starting point — this is exactly the kind of number worth tuning and
-// reporting on in your project write-up.
+// How long each auto-captured audio chunk is, in milliseconds.
 const TRANSLATE_CHUNK_MS = 3000;
-// edited ⬇️
+
 const hasAudioSignal = async (blob) => {
   return blob && blob.size > 0;
 };
 // edited ⬆️ 
 
-// UPDATED for live-translate: this hook now does three jobs instead of
-// two — WebRTC mesh (as before), PLUS automatically capturing each
+// this hook now does three jobs instead of
+// two - WebRTC mesh, PLUS automatically capturing each
 // remote peer's incoming audio in a continuous loop and requesting a
 // live translation for any peer speaking a different language than the
-// one this user chose to listen in. No button, no per-message action —
+// one this user chose to listen in. No button, no per-message action
 // it starts the moment a remote peer's audio track arrives and stops
 // when they leave.
 export function usePeerConnections(meetingId, participantToken, displayName, myListeningLanguage) {
   const [localStream, setLocalStream] = useState(null);
-  // remoteStreams: { [participantId]: { stream, displayName, spokenLanguage, isBeingTranslated } }
+  
   const [remoteStreams, setRemoteStreams] = useState({});
-  // subtitles: { [participantId]: { originalText, translatedText } } — latest chunk only
+  
   const [subtitles, setSubtitles] = useState({});
   const [micEnabled, setMicEnabled] = useState(true);
   const [camEnabled, setCamEnabled] = useState(true);
 
   const peerConnections = useRef({});
   const localStreamRef = useRef(null);
-  // participantId -> { displayName, spokenLanguage }
+  
   const peerMeta = useRef({});
   // participantId -> a "stop" function for that peer's continuous recording loop
   const translateLoopStoppers = useRef({});
@@ -75,7 +71,7 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
         removePeer(msg.participantId);
         break;
 
-      // --- NEW: live translation messages ---
+      // live translation messages
       case 'translate-response':
         handleTranslateResponse(msg);
         break;
@@ -92,15 +88,7 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // const { connected, myParticipantId, sendSignal } = useSignalingSocket(
-  //   meetingId,
-  //   participantToken,
-  //   handleSignalingMessage
-  // );
-
-  // replaced with ⬇️
   const { connected, myParticipantId, sendSignal } = useSignalingSocket( localStream ? meetingId : null, localStream ? participantToken : null, handleSignalingMessage ); 
-  // =======================
 
   useEffect(() => {
     let cancelled = false;
@@ -135,14 +123,8 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
         });
       }
 
-      // pc.onicecandidate = (event) => {
-      //   if (event.candidate) {
-      //     sendSignal('ice-candidate', remoteParticipantId, event.candidate);
-      //   }
-      // };
-// ==============this code ⬆️ replce with ⬇️ change any time ==============
        pc.onicecandidate = (event) => { console.log('ICE_EVENT_FIRED', event.candidate); if (event.candidate) { sendSignal('ice-candidate', remoteParticipantId, event.candidate); } }; pc.onicegatheringstatechange = () => { console.log('ICE_GATHERING_STATE', pc.iceGatheringState); };
-      // ===========================
+  
 
       pc.ontrack = (event) => {
         console.log("==========WebRTC TRACK==========");
@@ -302,7 +284,7 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
           };
           reader.readAsDataURL(blob);
 
-          // Immediately start capturing the NEXT chunk — this is what
+          // Immediately start capturing the NEXT chunk - this is what
           // makes it continuous/live instead of a one-shot recording.
           if (!stopped) recordAndSendOneChunk();
         };

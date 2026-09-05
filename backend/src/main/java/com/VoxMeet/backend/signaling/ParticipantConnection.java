@@ -4,7 +4,7 @@ import org.springframework.web.socket.WebSocketSession;
 
 // A simple holder for one connected participant inside a meeting room.
 // participantId is generated fresh on EVERY connection (not the same as
-// the User id) — this lets the same person open two tabs and be treated
+// the User id)-this lets the same person open two tabs and be treated
 // as two distinct peers, which is exactly what WebRTC mesh needs.
 public class ParticipantConnection {
 
