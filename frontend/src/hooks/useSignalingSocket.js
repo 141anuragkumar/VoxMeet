@@ -1,6 +1,9 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
+import { BACKEND_URL } from '../api/apiClient';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8080';
+
+// const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8080';
+
 const WS_BASE_URL = BACKEND_URL.replace(/^http/, 'ws');
 
 export function useSignalingSocket(meetingId, participantToken, onMessage) {
