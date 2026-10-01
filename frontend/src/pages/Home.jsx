@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../api/apiClient';
-import { CalendarDays } from 'lucide-react';//for premium logo like calander
+import { CalendarDays } from 'lucide-react';
+import Logo from '../components/Logo';
+
 export default function Home() {
   const navigate = useNavigate();
   const [now, setNow] = useState(new Date());
@@ -12,22 +14,14 @@ export default function Home() {
   const isLoggedIn = Boolean(localStorage.getItem('accessToken'));
   const userName = localStorage.getItem('userName');
 
-  // Live clock - ticks every second, exactly like the Google Meet home screen.
+  // Live clock - ticks every second, like the Google Meet home screen.
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
 
-  const dateLabel = now.toLocaleDateString(undefined, {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-  });
-  const timeLabel = now.toLocaleTimeString(undefined, {
-    hour: 'numeric',
-    minute: '2-digit',
-    second:'2-digit',
-  });
+  const dateLabel = now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  const timeLabel = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' });
 
   const handleNewMeeting = async () => {
     if (!isLoggedIn) {
@@ -44,9 +38,9 @@ export default function Home() {
       setCreating(false);
     }
   };
+
   const extractMeetingId = (input) => {
-    const trimmed = input.trim();
-    const parts = trimmed.split('/').filter(Boolean);
+    const parts = input.trim().split('/').filter(Boolean);
     return parts[parts.length - 1];
   };
 
@@ -57,8 +51,7 @@ export default function Home() {
       setJoinError('Enter a meeting code or paste a link.');
       return;
     }
-    const meetingId = extractMeetingId(joinInput);
-    navigate(`/join/${meetingId}`);
+    navigate(`/join/${extractMeetingId(joinInput)}`);
   };
 
   const handleSignOut = () => {
@@ -71,7 +64,7 @@ export default function Home() {
   return (
     <div style={styles.page}>
       <header style={styles.header}>
-        <div style={styles.logo}>VoxMeet</div>
+        <Logo height={38} />
         <div style={styles.headerActions}>
           {isLoggedIn ? (
             <>
@@ -109,10 +102,7 @@ export default function Home() {
               <button
                 type="submit"
                 disabled={!joinInput.trim()}
-                style={{
-                  ...styles.joinButton,
-                  ...(joinInput.trim() ? {} : styles.joinButtonDisabled),
-                }}
+                style={{ ...styles.joinButton, ...(joinInput.trim() ? {} : styles.joinButtonDisabled) }}
               >
                 Join
               </button>
@@ -129,15 +119,13 @@ export default function Home() {
         </div>
 
         <div style={styles.rightColumn}>
-         <div style={styles.clockCard}> 
-              <div style={styles.time}>{timeLabel}</div>
-
-          <div style={styles.date}>
-            <CalendarDays size={22} strokeWidth={2} />
-            
-            <span>{dateLabel}</span>
+          <div style={styles.clockCard}>
+            <div style={styles.time}>{timeLabel}</div>
+            <div style={styles.date}>
+              <CalendarDays size={22} strokeWidth={2} />
+              <span>{dateLabel}</span>
+            </div>
           </div>
-        </div>
         </div>
       </main>
     </div>
@@ -145,192 +133,32 @@ export default function Home() {
 }
 
 const COLORS = {
-  cream: '#FAF6EF',
-  surface: '#FFFFFF',
-  ink: '#20281F',
-  inkSoft: '#5B6259',
-  teal: '#1B6B63',
-  tealDark: '#154F49',
-  marigold: '#E8A33D',
-  marigoldDark: '#C97F1C',
-  border: '#E4DCC8',
+  cream: '#FAF6EF', surface: '#FFFFFF', ink: '#20281F', inkSoft: '#5B6259',
+  teal: '#1B6B63', tealDark: '#154F49', marigold: '#E8A33D', border: '#E4DCC8',
 };
 
 const styles = {
-  page: {
-    minHeight: '100vh',
-    backgroundColor: COLORS.cream,
-    color: COLORS.ink,
-    // fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
-    fontFamily: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
-    display: 'flex',
-    flexDirection: 'column',
-    position:'relative',
-    boxSizing:'barder-box',
-
-  },
-  header: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: '24px 40px',
-  },
-  logo: {
-    fontSize: 20,
-    fontWeight: 700,
-    color: COLORS.tealDark,
-    letterSpacing: '-0.02em',
-  },
-  headerActions: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 16,
-
-  },
-  userGreeting: {
-    fontSize: 14,
-    color: COLORS.inkSoft,
-  },
-  textButton: {
-    background: 'none',
-    border: `1px solid ${COLORS.border}`,
-    borderRadius: 20,
-    padding: '8px 18px',
-    fontSize: 14,
-    color: COLORS.teal,
-    cursor: 'pointer',
-    fontWeight: 600,
-  },
-  main: {
-    flex: 1,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 80,
-    padding: '40px 40px 100px',
-    flexWrap: 'wrap',
-    margin: '0 auto',
-    width: '100%',
-    maxWidth: 'none',
-    boxSizing:'border-box',
-
-  },
-  leftColumn: {
-    maxWidth: 440,
-  },
-  heading: {
-    fontFamily: "'Fraunces', Georgia, serif",
-    fontSize: 40,
-    fontWeight: 600,
-    lineHeight: 1.15,
-    margin: '0 0 16px',
-    color: COLORS.ink,
-  },
-  subheading: {
-    fontSize: 16,
-    color: COLORS.inkSoft,
-    lineHeight: 1.5,
-    margin: '0 0 36px',
-  },
-  actionRow: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 16,
-  },
-  primaryButton: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: 8,
-    alignSelf: 'flex-start',
-    backgroundColor: COLORS.marigold,
-    color: COLORS.ink,
-    border: 'none',
-    borderRadius: 24,
-    padding: '12px 24px',
-    fontSize: 15,
-    fontWeight: 700,
-    cursor: 'pointer',
-  },
-  plusIcon: {
-    fontSize: 18,
-    fontWeight: 700,
-  },
-  joinForm: {
-    display: 'flex',
-    gap: 8,
-  },
-  joinInput: {
-    flex: 1,
-    padding: '12px 18px',
-    borderRadius: 24,
-    border: `1px solid ${COLORS.border}`,
-    backgroundColor: COLORS.surface,
-    fontSize: 14,
-    color: COLORS.ink,
-    outline: 'none',
-  },
-  joinButton: {
-    backgroundColor: COLORS.teal,
-    color: '#FFFFFF',
-    border: 'none',
-    borderRadius: 24,
-    padding: '12px 22px',
-    fontSize: 14,
-    fontWeight: 700,
-    cursor: 'pointer',
-  },
-  joinButtonDisabled: {
-    backgroundColor: COLORS.border,
-    color: COLORS.inkSoft,
-    cursor: 'not-allowed',
-  },
-  errorText: {
-    color: '#B3441E',
-    fontSize: 13,
-    marginTop: 12,
-  },
-  hostHint: {
-    fontSize: 13,
-    color: COLORS.inkSoft,
-    marginTop: 28,
-  },
-  inlineLink: {
-    color: COLORS.teal,
-    fontWeight: 600,//600
-    textDecoration: 'none',
-  },
-  rightColumn: {
-    display: 'flex',
-    justifyContent: 'center',
-    position:'absolute',
-    top:80,
-    right:40,
-    width:120,
-  },
-  clockCard: {
-    // backgroundColor: COLORS.surface,
-    // border: `1px solid ${COLORS.border}`,
-    // borderRadius: 15,//20
-    // padding: '10px 10px', //40px 56px
-    textAlign:'left',
-  },
-  time: {
-    // fontFamily: "'Fraunces', Georgia, serif",
-    fontFamily: "'Manrope', sans-serif",
-    // fontFamily: "'Space Grotesk', sans-serif",
-    textAlign:'left',
-    fontSize: 20,//48
-    fontWeight: 600,
-    color: COLORS.tealDark,
-    lineHeight: 0.5,//1
-  },
-  date: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 8,
-    fontSize: 14,
-    color: COLORS.inkSoft,
-    marginTop: 10,
-    whiteSpace: 'nowrap',
-  },
+  page: { minHeight: '100vh', backgroundColor: COLORS.cream, color: COLORS.ink, fontFamily: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif", display: 'flex', flexDirection: 'column', position: 'relative', boxSizing: 'border-box' },
+  header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 40px', height: 72, boxSizing: 'border-box' },
+  headerActions: { display: 'flex', alignItems: 'center', gap: 16 },
+  userGreeting: { fontSize: 14, color: COLORS.inkSoft },
+  textButton: { background: 'none', border: `1px solid ${COLORS.border}`, borderRadius: 20, padding: '8px 18px', fontSize: 14, color: COLORS.teal, cursor: 'pointer', fontWeight: 600 },
+  main: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 80, padding: '40px 40px 100px', flexWrap: 'wrap', margin: '0 auto', width: '100%', maxWidth: 'none', boxSizing: 'border-box' },
+  leftColumn: { maxWidth: 440 },
+  heading: { fontFamily: "'Fraunces', Georgia, serif", fontSize: 40, fontWeight: 600, lineHeight: 1.15, margin: '0 0 16px', color: COLORS.ink },
+  subheading: { fontSize: 16, color: COLORS.inkSoft, lineHeight: 1.5, margin: '0 0 36px' },
+  actionRow: { display: 'flex', flexDirection: 'column', gap: 16 },
+  primaryButton: { display: 'inline-flex', alignItems: 'center', gap: 8, alignSelf: 'flex-start', backgroundColor: COLORS.marigold, color: COLORS.ink, border: 'none', borderRadius: 24, padding: '12px 24px', fontSize: 15, fontWeight: 700, cursor: 'pointer' },
+  plusIcon: { fontSize: 18, fontWeight: 700 },
+  joinForm: { display: 'flex', gap: 8 },
+  joinInput: { flex: 1, padding: '12px 18px', borderRadius: 24, border: `1px solid ${COLORS.border}`, backgroundColor: COLORS.surface, fontSize: 14, color: COLORS.ink, outline: 'none' },
+  joinButton: { backgroundColor: COLORS.teal, color: '#FFFFFF', border: 'none', borderRadius: 24, padding: '12px 22px', fontSize: 14, fontWeight: 700, cursor: 'pointer' },
+  joinButtonDisabled: { backgroundColor: COLORS.border, color: COLORS.inkSoft, cursor: 'not-allowed' },
+  errorText: { color: '#B3441E', fontSize: 13, marginTop: 12 },
+  hostHint: { fontSize: 13, color: COLORS.inkSoft, marginTop: 28 },
+  inlineLink: { color: COLORS.teal, fontWeight: 600, textDecoration: 'none' },
+  rightColumn: { display: 'flex', justifyContent: 'flex-end', position: 'absolute', top: 80, right: 40, width: 'auto' },
+  clockCard: { textAlign: 'right' },
+  time: { fontFamily: "'Manrope', sans-serif", textAlign: 'left', fontSize: 20, fontWeight: 600, color: COLORS.tealDark, lineHeight: 0.5 },
+  date: { display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, fontSize: 14, color: COLORS.inkSoft, marginTop: 10, whiteSpace: 'nowrap' },
 };

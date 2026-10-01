@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-export const BACKEND_URL = 'https:/ voxmeet-stit.onrender.com';
+export const BACKEND_URL = 'https://voxmeet-stit.onrender.com';
 
 // const BACKEND_URL = proscess.env.REACT_APP_BACKEND_URL || 'http://localhost:8080';
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import apiClient from '../api/apiClient';
+import Logo from '../components/Logo';
 
 const LANGUAGE_OPTIONS = [
   { code: 'hi-IN', label: 'Hindi' },
@@ -52,7 +53,7 @@ export default function Join() {
 
   return (
     <div style={styles.page}>
-      <div style={styles.logo} onClick={() => navigate('/')}>VoxMeet</div>
+      <Logo height={44} />
 
       <form onSubmit={handleJoin} style={styles.card}>
         <h2 style={styles.heading}>Join Meeting</h2>
@@ -110,7 +111,6 @@ const COLORS = {
 
 const styles = {
   page: { minHeight: '100vh', backgroundColor: COLORS.cream, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: "'Inter', sans-serif", gap: 32 },
-  logo: { fontSize: 22, fontWeight: 700, color: COLORS.tealDark, cursor: 'pointer' },
   card: { display: 'flex', flexDirection: 'column', gap: 8, width: 380, padding: 32, backgroundColor: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 16 },
   heading: { fontFamily: "'Fraunces', Georgia, serif", fontSize: 24, fontWeight: 600, color: COLORS.ink, margin: '0 0 8px' },
   input: { padding: 12, borderRadius: 10, border: `1px solid ${COLORS.border}`, backgroundColor: COLORS.cream, color: COLORS.ink, fontSize: 14, outline: 'none' },

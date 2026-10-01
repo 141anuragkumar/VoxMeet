@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import apiClient from '../api/apiClient';
+import Logo from '../components/Logo';
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -17,7 +18,6 @@ export default function Dashboard() {
       navigate('/login');
       return;
     }
-    
     if (location.state?.meeting) {
       setMeeting(location.state.meeting);
     }
@@ -40,8 +40,9 @@ export default function Dashboard() {
   const handleCopyLink = () => {
     navigator.clipboard.writeText(meeting.joinLink);
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000); // (used for hove on copy button) revert back after 2 seconds
+    setTimeout(() => setCopied(false), 2000); // revert "Copied" back to "Copy" after 2 seconds
   };
+
   const handleStartNow = () => {
     navigate(`/join/${meeting.meetingId}`, { state: { isHost: true } });
   };
@@ -55,7 +56,7 @@ export default function Dashboard() {
   return (
     <div style={styles.page}>
       <header style={styles.header}>
-        <div style={styles.logo} onClick={() => navigate('/')}>VoxMeet</div>
+        <Logo height={36} />
         <div style={styles.headerActions}>
           <span style={styles.userGreeting}>Hi, {userName}</span>
           <button onClick={handleSignOut} style={styles.textButton}>Sign out</button>
@@ -86,20 +87,12 @@ export default function Dashboard() {
             <p style={styles.shareHint}>Share this link so others can join</p>
             <div style={styles.linkRow}>
               <input readOnly value={meeting.joinLink} style={styles.linkInput} />
-
-
               <button
                 onClick={handleCopyLink}
-                style={{
-                  ...styles.copyButton,
-                  ...(copied ? styles.copyButtonActive : {}),
-                }}
+                style={{ ...styles.copyButton, ...(copied ? styles.copyButtonActive : {}) }}
               >
                 {copied ? 'Copied' : 'Copy'}
-              </button> 
-              
-
-
+              </button>
             </div>
             <button onClick={handleStartNow} style={styles.primaryButton}>
               Start Meeting Now
@@ -122,7 +115,6 @@ const COLORS = {
 const styles = {
   page: { minHeight: '100vh', backgroundColor: COLORS.cream, fontFamily: "'Inter', sans-serif", color: COLORS.ink },
   header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '24px 40px' },
-  logo: { fontSize: 20, fontWeight: 700, color: COLORS.tealDark, cursor: 'pointer' },
   headerActions: { display: 'flex', alignItems: 'center', gap: 16 },
   userGreeting: { fontSize: 14, color: COLORS.inkSoft },
   textButton: { background: 'none', border: `1px solid ${COLORS.border}`, borderRadius: 20, padding: '8px 18px', fontSize: 14, color: COLORS.teal, cursor: 'pointer', fontWeight: 600 },
@@ -137,10 +129,7 @@ const styles = {
   shareHint: { fontSize: 13, color: COLORS.inkSoft, margin: 0 },
   linkRow: { display: 'flex', gap: 8 },
   linkInput: { flex: 1, padding: 10, borderRadius: 10, border: `1px solid ${COLORS.border}`, backgroundColor: COLORS.cream, color: COLORS.inkSoft, fontSize: 13 },
-  copyButton: { padding: '0 16px', borderRadius: 10, border: `1px solid ${COLORS.border}`,
-
-  copyButtonActive: { backgroundColor: COLORS.teal, color: '#FFFFFF', borderColor: COLORS.teal }, //copy -> copied
-  
-  backgroundColor: COLORS.surface, color: COLORS.teal, cursor: 'pointer', fontWeight: 600, fontSize: 13 },
+  copyButton: { padding: '0 16px', borderRadius: 10, border: `1px solid ${COLORS.border}`, backgroundColor: COLORS.surface, color: COLORS.teal, cursor: 'pointer', fontWeight: 600, fontSize: 13 },
+  copyButtonActive: { backgroundColor: COLORS.teal, color: '#FFFFFF', borderColor: COLORS.teal },
   textButtonInline: { background: 'none', border: 'none', color: COLORS.teal, fontSize: 13, cursor: 'pointer', fontWeight: 600, padding: 0 },
 };

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import apiClient from '../api/apiClient';
+import Logo from '../components/Logo';
 
 export default function Signup() {
   const [name, setName] = useState('');
@@ -20,6 +21,7 @@ export default function Signup() {
       localStorage.setItem('userName', res.data.name);
       navigate('/dashboard');
     } catch (err) {
+      console.error('Signup error:', err);
       setError(err.response?.data?.error || 'Signup failed. Please try again.');
     } finally {
       setLoading(false);
@@ -28,7 +30,7 @@ export default function Signup() {
 
   return (
     <div style={styles.page}>
-      <div style={styles.logo} onClick={() => navigate('/')}>VoxMeet</div>
+      <Logo height={44} />
 
       <form onSubmit={handleSubmit} style={styles.card}>
         <h2 style={styles.heading}>Create your VoxMeet account</h2>
@@ -66,7 +68,7 @@ export default function Signup() {
         </button>
 
         <p style={styles.linkText}>
-          Already have an account <Link to="/login" style={styles.link}>Log in</Link>
+          Already have an account? <Link to="/login" style={styles.link}>Log in</Link>
         </p>
       </form>
     </div>
@@ -80,7 +82,6 @@ const COLORS = {
 
 const styles = {
   page: { minHeight: '100vh', backgroundColor: COLORS.cream, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: "'Inter', sans-serif", gap: 32 },
-  logo: { fontSize: 22, fontWeight: 700, color: COLORS.tealDark, cursor: 'pointer' },
   card: { display: 'flex', flexDirection: 'column', gap: 12, width: 360, padding: 32, backgroundColor: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 16 },
   heading: { fontFamily: "'Fraunces', Georgia, serif", fontSize: 22, fontWeight: 600, color: COLORS.ink, margin: 0 },
   subtext: { fontSize: 13, color: COLORS.inkSoft, margin: '0 0 12px' },
