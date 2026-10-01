@@ -34,6 +34,20 @@
 # A major thing has been added to the timing(Second) 🕒 12:27 Am
 <img width="1867" height="1006" alt="image" src="https://github.com/user-attachments/assets/9ac0b01d-ccc9-49bd-abb9-a6d1a159cfb1" />
 
+##Today, I am introducing the new VoxMeet logo of my Website ⬇️😊(01-Oct-26,04:08 pm)
+# Home page
+<img width="1885" height="962" alt="image" src="https://github.com/user-attachments/assets/36661450-ac4a-4a4b-bc30-b98c27527f57" />
+
+#New meeting
+<img width="1880" height="968" alt="image" src="https://github.com/user-attachments/assets/676945ab-8480-481e-b338-0913ca55d3da" />
+
+# Enter your name and start conferencing
+![Uploading Screenshot 2026-10-01 164951.png…]()
+
+
+
+
+
 
 
 
