@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import apiClient from '../api/apiClient';
 import { CalendarDays } from 'lucide-react';
 import Logo from '../components/Logo';
+import { BACKEND_URL } from '../api/apiClient';
 
 export default function Home() {
   const navigate = useNavigate();
@@ -19,6 +20,12 @@ export default function Home() {
     const timer = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  //to fast reload website,maybe expected response 404
+  useEffect(() => {
+  fetch(BACKEND_URL + '/api/meetings/wakeup', { mode: 'no-cors' }).catch(() => {});
+  }, []);
+  
 
   const dateLabel = now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
   const timeLabel = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' });
