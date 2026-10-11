@@ -5,10 +5,13 @@ const ICE_SERVERS = [{ urls: 'stun:stun.l.google.com:19302' }];
 
 // How long each auto-captured audio chunk is, in milliseconds.
 const TRANSLATE_CHUNK_MS = 3000;
+// ye kam awaaz wale chunk ko silence maan ke skip ker dega
+const SPEECH_RMS_THRESHOLD = 0.02;//0.015
+const MIN_LOUD_TICKS = 3; 
 
-const hasAudioSignal = async (blob) => {
-  return blob && blob.size > 0;
-};
+// const hasAudioSignal = async (blob) => {
+//   return blob && blob.size > 0;
+// };
 // edited ⬆️ 
 
 // this hook now does three jobs instead of
@@ -35,6 +38,23 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
   const translateLoopStoppers = useRef({});
   // participantId -> queue of base64 audio clips waiting to play, plus a "currently playing" flag
   const audioQueues = useRef({});
+
+  // NEW: kisi peer ki ORIGINAL awaaz mute (true) ya unmute (false) karta hai.
+  // Translation fail ho to false karte hain, taaki sunne wale ko kuch na kuch
+  // sunai de. Translated audio successfully aaye to wapas true.
+  const setPeerTranslating = useCallback((peerId, value) => {
+    setRemoteStreams((prev) => {
+      const entry = prev[peerId];
+      if (!entry || entry.isBeingTranslated === value) return prev;
+      return { ...prev, [peerId]: { ...entry, isBeingTranslated: value } };
+    });
+  }, []);
+
+  // NEW: on-screen debug info (phone par console nahi hota)
+  const [debug, setDebug] = useState({});
+  const updateDebug = useCallback((peerId, fn) => {
+    setDebug((prev) => ({ ...prev, [peerId]: fn(prev[peerId] || {}) }));
+  }, []);
 
   const handleSignalingMessage = useCallback((msg) => {
     switch (msg.type) {
@@ -80,6 +100,17 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
         // Non-fatal — one missed chunk shouldn't interrupt the call.
         // Logged for debugging; the continuous loop just keeps going.
         console.warn('Translation error:', msg.message);
+        // NEW: translation fail hui to us peer ki original awaaz wapas khol do,
+        // warna sunne wale ko kuch bhi sunai nahi deta.
+        // (Rate-limit error mein sourceParticipantId nahi hota, use ignore karte hain.)
+        if (msg.sourceParticipantId) {
+          setPeerTranslating(msg.sourceParticipantId, false);
+          updateDebug(msg.sourceParticipantId, (d) => ({
+            ...d,
+            err: (d.err || 0) + 1,
+            lastErr: String(msg.message || '').slice(0, 60),
+          }));
+        }
         break;
 
       default:
@@ -141,20 +172,49 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
         const isBeingTranslated =
           meta.spokenLanguage && meta.spokenLanguage !== myListeningLanguage;
 
+        // NEW: debug - isse pata chalega ki is peer ke liye translation chalu hui ya nahi
+        console.log('TRANSLATE_DECISION', {
+          peer: remoteParticipantId,
+          peerSpoken: meta.spokenLanguage,
+          myListening: myListeningLanguage,
+          isBeingTranslated: Boolean(isBeingTranslated),
+          kind: event.track.kind,
+        });
+
+        updateDebug(remoteParticipantId, (d) => ({
+          ...d,
+          [event.track.kind]: true,
+          trans: Boolean(isBeingTranslated),
+        }));
+
         setRemoteStreams((prev) => ({
           ...prev,
           [remoteParticipantId]: {
             stream,
             displayName: meta.displayName || 'Participant',
             spokenLanguage: meta.spokenLanguage,
-            isBeingTranslated,
+            // NEW: agar fallback se pehle hi unmute ho chuka hai to use wapas mute
+            // mat karo (ontrack audio aur video dono par chalta hai)
+            isBeingTranslated:
+              prev[remoteParticipantId] &&
+              prev[remoteParticipantId].stream === stream
+                ? prev[remoteParticipantId].isBeingTranslated
+                : isBeingTranslated,
           },
         }));
 
         // This is the core of the "no button" experience: the instant we
         // have this peer's audio AND we know their language differs from
         // what we chose to listen in, start translating automatically.
-        if (isBeingTranslated) {
+
+        // if (isBeingTranslated) {
+        //   startContinuousTranslation(remoteParticipantId, stream, meta.spokenLanguage);
+        // }
+        if (
+          isBeingTranslated &&
+          event.track.kind === 'audio' &&
+          !translateLoopStoppers.current[remoteParticipantId]
+        ) {
           startContinuousTranslation(remoteParticipantId, stream, meta.spokenLanguage);
         }
       };
@@ -239,14 +299,86 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
     (peerId, stream, peerSpokenLanguage) => {
       let stopped = false;
 
+      // ---- level meter (silence filter) ----
+      // Do sources: (1) WebAudio analyser, (2) WebRTC getStats audioLevel.
+      // Phone ke browsers mein WebAudio meter kabhi 0 reh jata hai, isliye
+      // koi bhi ek awaaz pakde to chunk "speech" maana jata hai.
+      let audioCtx = null;
+      let analyser = null;
+      let levelBuf = null;
+      let levelTimer = null;
+      let levelMeterWorks = false;
+      let meterTicks = 0;
+      let statsTicks = 0;
+      let statsBusy = false;
+
+      try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        audioCtx.resume().catch(() => {});
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 1024;
+        audioCtx
+          .createMediaStreamSource(new MediaStream(stream.getAudioTracks()))
+          .connect(analyser);
+        levelBuf = new Uint8Array(analyser.fftSize);
+        levelMeterWorks = true;
+      } catch (err) {
+        console.warn('Level meter setup failed, silence filter off for this peer:', err);
+      }
+
+      levelTimer = setInterval(() => {
+        if (levelMeterWorks) {
+          analyser.getByteTimeDomainData(levelBuf);
+          let sum = 0;
+          for (let i = 0; i < levelBuf.length; i++) {
+            const v = (levelBuf[i] - 128) / 128;
+            sum += v * v;
+          }
+          const rms = Math.sqrt(sum / levelBuf.length);
+          if (rms > SPEECH_RMS_THRESHOLD) meterTicks++;
+        }
+
+        if (!statsBusy) {
+          const pc = peerConnections.current[peerId];
+          if (pc) {
+            statsBusy = true;
+            pc.getStats()
+              .then((report) => {
+                report.forEach((r) => {
+                  if (
+                    r.type === 'inbound-rtp' &&
+                    (r.kind === 'audio' || r.mediaType === 'audio') &&
+                    typeof r.audioLevel === 'number' &&
+                    r.audioLevel > SPEECH_RMS_THRESHOLD
+                  ) {
+                    statsTicks++;
+                  }
+                });
+              })
+              .catch(() => {})
+              .then(() => {
+                statsBusy = false;
+              });
+          }
+        }
+      }, 100);
+
+      updateDebug(peerId, (d) => ({ ...d, loop: 'on', meter: levelMeterWorks }));
+
       const recordAndSendOneChunk = () => {
         if (stopped) return;
+        meterTicks = 0;
+        statsTicks = 0;
 
         let recorder;
         try {
-          recorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+          const audioOnlyStream = new MediaStream(stream.getAudioTracks());
+          recorder = new MediaRecorder(audioOnlyStream, { mimeType: 'audio/webm' });
         } catch (err) {
           console.error('MediaRecorder not supported for this stream:', err);
+          // recorder hi nahi bana to translation kabhi nahi aayegi -> original unmute
+          setPeerTranslating(peerId, false);
+          updateDebug(peerId, (d) => ({ ...d, loop: 'rec-fail:' + (err && err.name) }));
           return;
         }
 
@@ -256,17 +388,22 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
         };
 
         recorder.onstop = async () => {
+          const m = meterTicks;
+          const s = statsTicks;
+          console.log('Chunk ticks -> meter:', m, 'stats:', s, '(need', MIN_LOUD_TICKS + ')');
           const blob = new Blob(chunks, { type: 'audio/webm' });
 
-          // NEW: check if this chunk actually contains speech before
-          // wasting an API call on it. "Kabhi kabhi khaali text aata
-          // hai" was almost certainly caused by chunks that captured
-          // mostly silence (natural pauses between sentences) — Sarvam's
-          // STT correctly returns blank for silence, but we were still
-          // burning a full API round-trip (and the 1.5s rate-limit
-          // window) on it every time. Skipping silent chunks lets the
-          // NEXT chunk (which might contain real speech) get sent sooner.
-          const hasSpeech = await hasAudioSignal(blob);
+          const hasSpeech = !levelMeterWorks || m >= MIN_LOUD_TICKS || s >= MIN_LOUD_TICKS;
+
+          updateDebug(peerId, (d) => ({
+            ...d,
+            mt: m,
+            st: s,
+            kb: Math.round(blob.size / 1024),
+            last: hasSpeech ? 'sent' : 'skip',
+            sent: (d.sent || 0) + (hasSpeech ? 1 : 0),
+          }));
+
           if (!hasSpeech) {
             if (!stopped) recordAndSendOneChunk();
             return;
@@ -289,19 +426,32 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
           if (!stopped) recordAndSendOneChunk();
         };
 
+        try {
+          recorder.start();
+        } catch (err) {
+          console.warn('MediaRecorder.start() failed, retrying shortly:', err);
+          setTimeout(() => {
+            if (!stopped) recordAndSendOneChunk();
+          }, 500);
+          return;
+        }
 
-        
-      try { recorder.start(); } catch (err) { console.warn('MediaRecorder.start() failed, retrying shortly:', err); setTimeout(() => { if (!stopped) recordAndSendOneChunk(); }, 500); return; } setTimeout(() => { if (recorder.state !== 'inactive') recorder.stop(); }, TRANSLATE_CHUNK_MS);
-}
+        setTimeout(() => {
+          if (recorder.state !== 'inactive') recorder.stop();
+        }, TRANSLATE_CHUNK_MS);
+      };
 
       recordAndSendOneChunk();
 
       const stop = () => {
         stopped = true;
+        if (levelTimer) clearInterval(levelTimer);
+        if (audioCtx) audioCtx.close().catch(() => {});
       };
       translateLoopStoppers.current[peerId] = stop;
     },
-    [sendSignal, myListeningLanguage]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sendSignal, myListeningLanguage, setPeerTranslating, updateDebug]
   );
 
   
@@ -309,12 +459,22 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
     const peerId = msg.sourceParticipantId;
     if (!peerId) return;
 
+    console.log('translate-response:', msg.originalText, '->', msg.translatedText);
+    updateDebug(peerId, (d) => ({
+      ...d,
+      got: (d.got || 0) + 1,
+      hasAudio: Boolean(msg.translatedAudioBase64),
+    }));
+
     setSubtitles((prev) => ({
       ...prev,
       [peerId]: { originalText: msg.originalText, translatedText: msg.translatedText },
     }));
 
     if (!msg.translatedAudioBase64) return; 
+
+    // NEW: translated audio aa gayi hai -> original awaaz mute (agar fallback se khuli thi)
+    setPeerTranslating(peerId, true);
 
     if (!audioQueues.current[peerId]) {
       audioQueues.current[peerId] = { queue: [], playing: false };
@@ -339,12 +499,17 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
     };
     audio.onerror = () => {
       state.playing = false;
+      // NEW: translated audio chalne layak nahi -> original wapas
+      setPeerTranslating(peerId, false);
       playNextInQueue(peerId);
     };
 
     audio.play().catch((err) => {
       console.error('Could not play translated audio:', err);
       state.playing = false;
+      updateDebug(peerId, (d) => ({ ...d, playErr: String((err && err.name) || 'err') }));
+      // NEW: browser ne translated audio play nahi hone di -> original wapas
+      setPeerTranslating(peerId, false);
     });
   };
 
@@ -386,6 +551,7 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
     subtitles,
     micEnabled,
     camEnabled,
+    debug,
     toggleMic,
     toggleCam,
     leaveCall,

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-export default function VideoTile({ stream, displayName, isLocal, muted, isBeingTranslated, subtitle }) {
+export default function VideoTile({ stream, displayName, isLocal, muted, isBeingTranslated, subtitle, debug }) {
   const videoRef = useRef(null);
   const [needsTapToPlay, setNeedsTapToPlay] = useState(false);
 
@@ -18,6 +18,14 @@ export default function VideoTile({ stream, displayName, isLocal, muted, isBeing
       }
     }
   }, [stream]);
+
+  // NEW: muted ko seedha video element par set karte hain, taaki jab
+  // translation fail hone par original awaaz unmute ho, to wo pakka lage.
+  useEffect(() => {
+    if (videoRef.current) {
+      videoRef.current.muted = Boolean(muted || isBeingTranslated);
+    }
+  }, [muted, isBeingTranslated]);
 
   const handleTapToPlay = () => {
     if (videoRef.current) {
@@ -50,6 +58,17 @@ export default function VideoTile({ stream, displayName, isLocal, muted, isBeing
         {displayName}{isLocal ? ' (You)' : ''}
         {isBeingTranslated && <span style={styles.liveBadge}> • Live translated</span>}
       </div>
+
+      {debug && (
+        <div style={styles.debug}>
+          A:{debug.audio ? 'y' : 'n'} V:{debug.video ? 'y' : 'n'} trans:{debug.trans ? 'y' : 'n'}
+          {' '}loop:{debug.loop || '-'}
+          {' '}meter:{debug.mt ?? '-'} stats:{debug.st ?? '-'} kb:{debug.kb ?? '-'}
+          {' '}{debug.last || ''} sent:{debug.sent || 0} got:{debug.got || 0} err:{debug.err || 0}
+          {debug.lastErr ? ' [' + debug.lastErr + ']' : ''}
+          {debug.playErr ? ' playErr:' + debug.playErr : ''}
+        </div>
+      )}
 
       {subtitle?.translatedText && (
         <div style={styles.subtitle}>{subtitle.translatedText}</div>
@@ -104,6 +123,20 @@ const styles = {
   liveBadge: {
     color: '#81C784',
     fontWeight: 'bold',
+  },
+  debug: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    maxWidth: 'calc(100% - 16px)',
+    padding: '3px 6px',
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    color: '#9FD3FF',
+    fontSize: 10,
+    lineHeight: 1.3,
+    borderRadius: 4,
+    wordBreak: 'break-word',
+    zIndex: 5,
   },
   subtitle: {
     position: 'absolute',

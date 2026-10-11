@@ -129,7 +129,8 @@ public class TranslationService {
         headers.set("api-subscription-key", apiKey);
 
         Map<String, Object> body = Map.of(
-                "inputs", List.of(text),
+                // "inputs", List.of(text),
+                "input",text,
                 "target_language_code", targetLanguageCode,
                 "model", "bulbul:v3"
         );

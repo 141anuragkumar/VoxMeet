@@ -2,6 +2,9 @@ import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { usePeerConnections } from '../hooks/usePeerConnections';
 import VideoTile from '../components/VideoTile';
 
+// Testing ke dauran true rakho. Final demo se pehle false kar dena.
+const SHOW_DEBUG = true;
+
 // live-translate
 export default function MeetingRoom() {
   const { meetingId } = useParams();
@@ -19,6 +22,7 @@ export default function MeetingRoom() {
     subtitles,
     micEnabled,
     camEnabled,
+    debug,
     toggleMic,
     toggleCam,
     leaveCall,
@@ -68,6 +72,7 @@ export default function MeetingRoom() {
             muted={false}
             isBeingTranslated={isBeingTranslated}
             subtitle={subtitles[participantId]}
+            debug={SHOW_DEBUG ? debug[participantId] : undefined}
           />
         ))}
       </div>
