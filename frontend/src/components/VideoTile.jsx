@@ -1,8 +1,56 @@
 import { useEffect, useRef, useState } from 'react';
 
-export default function VideoTile({ stream, displayName, isLocal, muted, isBeingTranslated, subtitle, debug }) {
+// compact = chhota window / thumbnail (label chhota, debug hidden)
+// fit     = 'cover' (poora bharta hai, kinare kat sakte hain), 'contain' (poori video, kali patti),
+//           ya 'auto' (video aur box ka ratio milta ho to cover, warna contain -> chehra kat'ta nahi)
+export default function VideoTile({
+  stream,
+  displayName,
+  isLocal,
+  muted,
+  isBeingTranslated,
+  subtitle,
+  debug,
+  compact = false,
+  fit = 'cover',
+}) {
   const videoRef = useRef(null);
+  const tileRef = useRef(null);
   const [needsTapToPlay, setNeedsTapToPlay] = useState(false);
+  const [autoFit, setAutoFit] = useState('cover');
+
+  // fit='auto': video ka aspect ratio aur tile ka ratio compare karke cover/contain chunta hai
+  useEffect(() => {
+    if (fit !== 'auto') return undefined;
+    const v = videoRef.current;
+    const t = tileRef.current;
+    if (!v || !t) return undefined;
+
+    const compute = () => {
+      if (!v.videoWidth || !v.videoHeight || !t.clientWidth || !t.clientHeight) return;
+      const videoRatio = v.videoWidth / v.videoHeight;
+      const boxRatio = t.clientWidth / t.clientHeight;
+      const diff = Math.abs(videoRatio - boxRatio) / boxRatio;
+      setAutoFit(diff <= 0.3 ? 'cover' : 'contain');
+    };
+
+    compute();
+    v.addEventListener('loadedmetadata', compute);
+    v.addEventListener('resize', compute);
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(compute);
+      ro.observe(t);
+    } else {
+      window.addEventListener('resize', compute);
+    }
+    return () => {
+      v.removeEventListener('loadedmetadata', compute);
+      v.removeEventListener('resize', compute);
+      if (ro) ro.disconnect();
+      else window.removeEventListener('resize', compute);
+    };
+  }, [fit, stream]);
 
   useEffect(() => {
     if (videoRef.current && stream) {
@@ -19,7 +67,7 @@ export default function VideoTile({ stream, displayName, isLocal, muted, isBeing
     }
   }, [stream]);
 
-  // NEW: muted ko seedha video element par set karte hain, taaki jab
+  // muted ko seedha video element par set karte hain, taaki jab
   // translation fail hone par original awaaz unmute ho, to wo pakka lage.
   useEffect(() => {
     if (videoRef.current) {
@@ -27,7 +75,8 @@ export default function VideoTile({ stream, displayName, isLocal, muted, isBeing
     }
   }, [muted, isBeingTranslated]);
 
-  const handleTapToPlay = () => {
+  const handleTapToPlay = (e) => {
+    e.stopPropagation();
     if (videoRef.current) {
       videoRef.current.play()
         .then(() => setNeedsTapToPlay(false))
@@ -36,7 +85,7 @@ export default function VideoTile({ stream, displayName, isLocal, muted, isBeing
   };
 
   return (
-    <div style={styles.tile}>
+    <div ref={tileRef} style={styles.tile}>
       <video
         ref={videoRef}
         autoPlay
@@ -44,22 +93,29 @@ export default function VideoTile({ stream, displayName, isLocal, muted, isBeing
         muted={muted || isBeingTranslated}
         style={{
           ...styles.video,
+          objectFit: fit === 'auto' ? autoFit : fit,
           transform: isLocal ? 'scaleX(-1)' : 'none',
         }}
       />
 
       {needsTapToPlay && (
-        <button onClick={handleTapToPlay} style={styles.tapOverlay}>
-          Tap to enable audio
+        <button
+          onClick={handleTapToPlay}
+          onPointerDown={(e) => e.stopPropagation()}
+          style={{ ...styles.tapOverlay, ...(compact ? styles.tapOverlayCompact : {}) }}
+        >
+          {compact ? 'Tap' : 'Tap to enable audio'}
         </button>
       )}
 
-      <div style={styles.label}>
+      <div style={{ ...styles.label, ...(compact ? styles.labelCompact : {}) }}>
         {displayName}{isLocal ? ' (You)' : ''}
-        {isBeingTranslated && <span style={styles.liveBadge}> • Live translated</span>}
+        {isBeingTranslated && (
+          <span style={styles.liveBadge}>{compact ? ' •' : ' • Live translated'}</span>
+        )}
       </div>
 
-      {debug && (
+      {!compact && debug && (
         <div style={styles.debug}>
           A:{debug.audio ? 'y' : 'n'} V:{debug.video ? 'y' : 'n'} trans:{debug.trans ? 'y' : 'n'}
           {' '}loop:{debug.loop || '-'}
@@ -70,7 +126,7 @@ export default function VideoTile({ stream, displayName, isLocal, muted, isBeing
         </div>
       )}
 
-      {subtitle?.translatedText && (
+      {!compact && subtitle?.translatedText && (
         <div style={styles.subtitle}>{subtitle.translatedText}</div>
       )}
     </div>
@@ -81,20 +137,20 @@ const styles = {
   tile: {
     position: 'relative',
     backgroundColor: '#222',
-    borderRadius: 8,
+    borderRadius: 'inherit',
     overflow: 'hidden',
     width: '100%',
     height: '100%',
-    minWidth: '0',
-    minHeight: '0',
+    minWidth: 0,
+    minHeight: 0,
   },
   video: {
     width: '100%',
     height: '100%',
-    minWidth: '0',
-    minHeight: '0',
-    objectFit: 'cover',
+    minWidth: 0,
+    minHeight: 0,
     display: 'block',
+    backgroundColor: '#000',
   },
   tapOverlay: {
     position: 'absolute',
@@ -110,15 +166,30 @@ const styles = {
     cursor: 'pointer',
     zIndex: 10,
   },
+  tapOverlayCompact: {
+    padding: '6px 10px',
+    fontSize: 12,
+  },
   label: {
     position: 'absolute',
     bottom: 8,
     left: 8,
+    maxWidth: 'calc(100% - 16px)',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
     padding: '2px 8px',
     backgroundColor: 'rgba(0,0,0,0.6)',
     color: 'white',
     fontSize: 13,
     borderRadius: 4,
+  },
+  labelCompact: {
+    bottom: 4,
+    left: 4,
+    maxWidth: 'calc(100% - 8px)',
+    padding: '1px 6px',
+    fontSize: 11,
   },
   liveBadge: {
     color: '#81C784',
@@ -127,8 +198,9 @@ const styles = {
   debug: {
     position: 'absolute',
     top: 8,
-    left: 8,
-    maxWidth: 'calc(100% - 16px)',
+    left: '50%',
+    transform: 'translateX(-50%)',
+    maxWidth: '70%',
     padding: '3px 6px',
     backgroundColor: 'rgba(0,0,0,0.7)',
     color: '#9FD3FF',

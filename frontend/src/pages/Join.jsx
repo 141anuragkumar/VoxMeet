@@ -110,8 +110,8 @@ const COLORS = {
 };
 
 const styles = {
-  page: { minHeight: '100vh', backgroundColor: COLORS.cream, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: "'Inter', sans-serif", gap: 32 },
-  card: { display: 'flex', flexDirection: 'column', gap: 8, width: 380, padding: 32, backgroundColor: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 16 },
+  page: { minHeight: '100vh', boxSizing: 'border-box', padding: '24px 16px', backgroundColor: COLORS.cream, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: "'Inter', sans-serif", gap: 32 },
+  card: { display: 'flex', flexDirection: 'column', gap: 8, width: '100%', maxWidth: 380, boxSizing: 'border-box', padding: 32, backgroundColor: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 16 },
   heading: { fontFamily: "'Fraunces', Georgia, serif", fontSize: 24, fontWeight: 600, color: COLORS.ink, margin: '0 0 8px' },
   input: { padding: 12, borderRadius: 10, border: `1px solid ${COLORS.border}`, backgroundColor: COLORS.cream, color: COLORS.ink, fontSize: 14, outline: 'none' },
   select: { padding: 12, borderRadius: 10, border: `1px solid ${COLORS.border}`, backgroundColor: COLORS.cream, color: COLORS.ink, fontSize: 14, outline: 'none' },
