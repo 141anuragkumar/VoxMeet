@@ -45,6 +45,9 @@ public class TranslationService {
 
     // --- The full pipeline: audio in one language -> audio in another ---
     public TranslationResult translateAudioChunk(byte[] audioBytes, String sourceLanguageCode, String targetLanguageCode) {
+         if (audioBytes == null || audioBytes.length < 3000) {
+        return new TranslationResult("", "", null);
+        }//to ignore small chunks
         System.out.println("[TranslationService] Step 1: calling Speech-to-Text...");
         String originalText = speechToText(audioBytes, sourceLanguageCode);
         System.out.println("[TranslationService] Step 1 done. originalText = " + originalText);
@@ -130,7 +133,7 @@ public class TranslationService {
 
         Map<String, Object> body = Map.of(
                 // "inputs", List.of(text),
-                "input",text,
+                "text",text,//previous - input but now text
                 "target_language_code", targetLanguageCode,
                 "model", "bulbul:v3"
         );
