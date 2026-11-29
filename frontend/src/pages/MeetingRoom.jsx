@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
-import { Mic, MicOff, Video, VideoOff, PhoneOff } from 'lucide-react';
+import { Mic, MicOff, Video, VideoOff, PhoneOff, SwitchCamera } from 'lucide-react';
 import { usePeerConnections } from '../hooks/usePeerConnections';
 import VideoTile from '../components/VideoTile';
 
-// Testing ke dauran true karo (neeli debug line dikhegi). Normal use mein false.
+// Testing ke time true karo (neeli debug line dikhegi). Normal use mein false.
 const SHOW_DEBUG = false;
 
 const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
@@ -27,10 +27,13 @@ export default function MeetingRoom() {
     micEnabled,
     camEnabled,
     debug,
+    facingMode,
+    canSwitchCamera,
     toggleMic,
     toggleCam,
+    switchCamera,
     leaveCall,
-  } = usePeerConnections(meetingId, participantToken, displayName, myListeningLanguage);
+  } = usePeerConnections(meetingId, participantToken, displayName, myListeningLanguage);  //rotate camera
 
   // ---- layout state ----
   // pinnedId: jis tile ko priority (bada) dena hai. null = pehla remote participant.
@@ -171,7 +174,13 @@ export default function MeetingRoom() {
 
   const tileProps = (id) => {
     if (id === 'local') {
-      return { stream: localStream, displayName: displayName || 'You', isLocal: true, muted: true };
+       return {
+        stream: localStream,
+        displayName: displayName || 'You',
+        isLocal: true,
+        muted: true,
+        isMirrored: facingMode === 'user',
+      };
     }
     const r = remoteStreams[id];
     return {
@@ -275,7 +284,20 @@ export default function MeetingRoom() {
           style={{ ...styles.roundButton, ...(camEnabled ? {} : styles.roundButtonOff) }}
         >
           {camEnabled ? <Video size={22} /> : <VideoOff size={22} />}
+          
         </button>
+
+        {canSwitchCamera && (
+          <button 
+            onClick={switchCamera}
+            aria-label="Switch camera"
+            title="Switch camera"
+            style={styles.roundButton}
+            >
+              <SwitchCamera size={22}/>
+            </button>
+        )}
+
         <button
           onClick={handleLeave}
           aria-label="Leave meeting"

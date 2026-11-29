@@ -1,8 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 
-// compact = chhota window / thumbnail (label chhota, debug hidden)
-// fit     = 'cover' (poora bharta hai, kinare kat sakte hain), 'contain' (poori video, kali patti),
-//           ya 'auto' (video aur box ka ratio milta ho to cover, warna contain -> chehra kat'ta nahi)
 export default function VideoTile({
   stream,
   displayName,
@@ -13,14 +10,14 @@ export default function VideoTile({
   debug,
   compact = false,
   fit = 'cover',
+  isMirrored = true,
 }) {
   const videoRef = useRef(null);
   const tileRef = useRef(null);
   const [needsTapToPlay, setNeedsTapToPlay] = useState(false);
   const [autoFit, setAutoFit] = useState('cover');
 
-  // fit='auto': video ka aspect ratio aur tile ka ratio compare karke cover/contain chunta hai
-  useEffect(() => {
+   useEffect(() => {
     if (fit !== 'auto') return undefined;
     const v = videoRef.current;
     const t = tileRef.current;
@@ -94,7 +91,7 @@ export default function VideoTile({
         style={{
           ...styles.video,
           objectFit: fit === 'auto' ? autoFit : fit,
-          transform: isLocal ? 'scaleX(-1)' : 'none',
+          transform: isLocal && isMirrored ? 'scaleX(-1)' : 'none', //mirror view of cams
         }}
       />
 

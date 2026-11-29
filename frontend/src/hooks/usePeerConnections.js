@@ -29,6 +29,10 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
   const [subtitles, setSubtitles] = useState({});
   const [micEnabled, setMicEnabled] = useState(true);
   const [camEnabled, setCamEnabled] = useState(true);
+  // to rotate camera
+  const [facinMode, setFacingMode] = useState('user');
+  const [canSwitchCamera, setCanSwitchCamera] = useState(false);
+  const facingModeRef = useRef('user');
 
   const peerConnections = useRef({});
   const localStreamRef = useRef(null);
@@ -133,6 +137,13 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
         }
         localStreamRef.current = stream;
         setLocalStream(stream);
+
+        //rotate camera
+        navigator.mediaDevices.enumerateDevices().then((devices) => {
+          const cams = devices.filter((d) => d.kind === 'videoinput');
+          setCanSwitchCamera(cams.length > 1);
+        }) //--
+
       })
       .catch((err) => console.error('Could not access camera/microphone:', err));
 
@@ -523,6 +534,17 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
     }
   }, []);
 
+  // const toggleCam = useCallback(() => {
+  //   const stream = localStreamRef.current;
+  //   if (!stream) return;
+  //   const videoTrack = stream.getVideoTracks()[0];
+  //   if (videoTrack) {
+  //     videoTrack.enabled = !videoTrack.enabled;
+  //     setCamEnabled(videoTrack.enabled);
+  //   }
+  // }, []);
+
+  // rotate camera
   const toggleCam = useCallback(() => {
     const stream = localStreamRef.current;
     if (!stream) return;
@@ -532,6 +554,56 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
       setCamEnabled(videoTrack.enabled);
     }
   }, []);
+
+  const switchCamera = useCallback(async () => {
+    const current = localStreamRef.current;
+    if (!current) return;
+
+    const oldTrack = current.getVideoTracks()[0];
+    const wasEnabled = oldTrack ? oldTrack.enabled : true;
+    const nextFacing = facingModeRef.current === 'user' ? 'environment' : 'user';
+
+    if (oldTrack) oldTrack.stop();
+
+    const openCamera = async (facing) => {
+      const s = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: facing } },
+        audio: false,
+      });
+      return s.getVideoTracks()[0];
+    };
+
+    let newTrack;
+    let appliedFacing = nextFacing;
+    try {
+      newTrack = await openCamera(nextFacing);
+    } catch (err) {
+      console.warn('Could not open new camera, going back to old one:', err);
+      try {
+        appliedFacing = facingModeRef.current;
+        newTrack = await openCamera(appliedFacing);
+      } catch (err2) {
+        console.error('Camera switch failed completely:', err2);
+        return;
+      }
+    }
+
+    newTrack.enabled = wasEnabled;
+
+    
+    Object.values(peerConnections.current).forEach((pc) => {
+      const sender = pc.getSenders().find((s) => s.track && s.track.kind === 'video');
+      if (sender) sender.replaceTrack(newTrack).catch((e) => console.error('replaceTrack failed:', e));
+    });
+
+    const newStream = new MediaStream([...current.getAudioTracks(), newTrack]);
+    localStreamRef.current = newStream;
+    setLocalStream(newStream);
+
+    facingModeRef.current = appliedFacing;
+    setFacingMode(appliedFacing);
+  }, []); 
+  // ---
 
   const leaveCall = useCallback(() => {
     Object.values(peerConnections.current).forEach((pc) => pc.close());
@@ -555,5 +627,8 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
     toggleMic,
     toggleCam,
     leaveCall,
+    facinMode,
+    canSwitchCamera,
+    switchCamera,
   };
 }
