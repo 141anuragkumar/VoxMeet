@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import apiClient from '../api/apiClient';
 import Logo from '../components/Logo';
+import Footer from '../components/Footer';
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -103,6 +104,9 @@ export default function Dashboard() {
           </div>
         )}
       </main>
+      <div style={styles.footerWrap}>
+        <Footer/>
+      </div>
     </div>
   );
 }
@@ -113,7 +117,7 @@ const COLORS = {
 };
 
 const styles = {
-  page: { minHeight: '100vh', backgroundColor: COLORS.cream, fontFamily: "'Inter', sans-serif", color: COLORS.ink },
+  page: { minHeight: '100vh', backgroundColor: COLORS.cream, fontFamily: "'Inter', sans-serif", color: COLORS.ink, position:'relative' },
   header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '24px 40px' },
   headerActions: { display: 'flex', alignItems: 'center', gap: 16 },
   userGreeting: { fontSize: 14, color: COLORS.inkSoft },
@@ -132,4 +136,5 @@ const styles = {
   copyButton: { padding: '0 16px', borderRadius: 10, border: `1px solid ${COLORS.border}`, backgroundColor: COLORS.surface, color: COLORS.teal, cursor: 'pointer', fontWeight: 600, fontSize: 13 },
   copyButtonActive: { backgroundColor: COLORS.teal, color: '#FFFFFF', borderColor: COLORS.teal },
   textButtonInline: { background: 'none', border: 'none', color: COLORS.teal, fontSize: 13, cursor: 'pointer', fontWeight: 600, padding: 0 },
+  footerWrap: { position: 'absolute', bottom: 0, left: 0, right: 0}
 };

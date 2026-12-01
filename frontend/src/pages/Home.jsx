@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import apiClient from '../api/apiClient';
 import { CalendarDays } from 'lucide-react';
 import Logo from '../components/Logo';
+import Footer from '../components/Footer';
 import { BACKEND_URL } from '../api/apiClient';
 
 export default function Home() {
@@ -135,6 +136,7 @@ export default function Home() {
           </div>
         </div>
       </main>
+      <Footer />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import apiClient from '../api/apiClient';
 import Logo from '../components/Logo';
+import Footer from '../components/Footer';
 
 const LANGUAGE_OPTIONS = [
   { code: 'hi-IN', label: 'Hindi' },
@@ -100,6 +101,9 @@ export default function Join() {
           {loading ? 'Joining...' : 'Join Meeting'}
         </button>
       </form>
+      <div style={styles.footerWrap}>
+        <Footer />
+      </div>
     </div>
   );
 }
@@ -110,7 +114,7 @@ const COLORS = {
 };
 
 const styles = {
-  page: { minHeight: '100vh', boxSizing: 'border-box', padding: '24px 16px', backgroundColor: COLORS.cream, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: "'Inter', sans-serif", gap: 32 },
+  page: { minHeight: '100vh', boxSizing: 'border-box', padding: '24px 16px', backgroundColor: COLORS.cream, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: "'Inter', sans-serif", gap: 32, position:'relative' },
   card: { display: 'flex', flexDirection: 'column', gap: 8, width: '100%', maxWidth: 380, boxSizing: 'border-box', padding: 32, backgroundColor: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 16 },
   heading: { fontFamily: "'Fraunces', Georgia, serif", fontSize: 24, fontWeight: 600, color: COLORS.ink, margin: '0 0 8px' },
   input: { padding: 12, borderRadius: 10, border: `1px solid ${COLORS.border}`, backgroundColor: COLORS.cream, color: COLORS.ink, fontSize: 14, outline: 'none' },
@@ -119,4 +123,5 @@ const styles = {
   primaryButton: { padding: 12, borderRadius: 24, border: 'none', backgroundColor: COLORS.marigold, color: COLORS.ink, cursor: 'pointer', fontSize: 14, fontWeight: 700, marginTop: 12 },
   error: { color: '#B3441E', fontSize: 13, backgroundColor: '#FBEAE3', padding: '8px 12px', borderRadius: 8 },
   hint: { fontSize: 12, color: COLORS.inkSoft, lineHeight: 1.4, marginTop: 6 },
+  footerWrap: {position: 'absolute', bottom: 0, left: 0, right: 0 }
 };

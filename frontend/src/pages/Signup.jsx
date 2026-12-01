@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import apiClient from '../api/apiClient';
+import Footer from '../components/Footer';
 import Logo from '../components/Logo';
 
 export default function Signup() {
@@ -71,6 +72,12 @@ export default function Signup() {
           Already have an account? <Link to="/login" style={styles.link}>Log in</Link>
         </p>
       </form>
+      <form>
+        <div style={styles.footerWrap}>
+          <Footer/>
+        </div>
+
+       </form> 
     </div>
   );
 }
@@ -81,7 +88,7 @@ const COLORS = {
 };
 
 const styles = {
-  page: { minHeight: '100vh', boxSizing: 'border-box', padding: '24px 16px', backgroundColor: COLORS.cream, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: "'Inter', sans-serif", gap: 32 },
+  page: { minHeight: '100vh', boxSizing: 'border-box', padding: '24px 16px', backgroundColor: COLORS.cream, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: "'Inter', sans-serif", gap: 32, position: 'relative' },
   card: { display: 'flex', flexDirection: 'column', gap: 12, width: '100%', maxWidth: 360, boxSizing: 'border-box', padding: 32, backgroundColor: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 16 },
   heading: { fontFamily: "'Fraunces', Georgia, serif", fontSize: 22, fontWeight: 600, color: COLORS.ink, margin: 0 },
   subtext: { fontSize: 13, color: COLORS.inkSoft, margin: '0 0 12px' },
@@ -90,4 +97,5 @@ const styles = {
   error: { color: '#B3441E', fontSize: 13, backgroundColor: '#FBEAE3', padding: '8px 12px', borderRadius: 8 },
   linkText: { fontSize: 13, color: COLORS.inkSoft, textAlign: 'center', margin: '4px 0 0' },
   link: { color: COLORS.teal, fontWeight: 600, textDecoration: 'none' },
+  footerWrap: { position: 'absolute', bottom: 0, left: 0, right: 0 },
 };

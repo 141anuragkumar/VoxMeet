@@ -18,7 +18,10 @@
 		<license/>
 	</licenses>
 	<developers>
-		<developer/>
+		<developer>
+		<name>Anurag Kumar</name>
+		<url>https://github.com/141anuragkumar/VoxMeet</url>
+		</developer>
 	</developers>
 	<scm>
 		<connection/>

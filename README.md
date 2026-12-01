@@ -58,4 +58,7 @@ VoxMeet - is my first major project a video calling and meeting app featuring a 
      # Signaling web Socket config
 
           Testing 
+
+## Author
+Built by Anurag kumar — LinkedIn https://www.linkedin.com/in/anuragkumar002" · GitHub https://github.com/141anuragkumar/VoxMeet
             
