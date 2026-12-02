@@ -2,14 +2,14 @@ export default function Footer(){
     return (
         <footer style={styles.footer}>
             © {new Date().getFullYear()} VoxMeet · Designed &amp; Developed by{' '}
-            <a
-                // href="https://www.linkedin.com/in/anuragkumar002"
+            {/* <a
+                href="https://www.linkedin.com/in/anuragkumar002"
                 target="_blank"
                 rel="noopener noreferrer"
                 style={styles.link}
-            >
+            > */}
                 Anurag Kumar
-            </a>
+            {/* </a> */}
         </footer>
     );
 }
