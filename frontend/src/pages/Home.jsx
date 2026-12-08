@@ -4,6 +4,7 @@ import apiClient from '../api/apiClient';
 import { CalendarDays } from 'lucide-react';
 import Logo from '../components/Logo';
 import Footer from '../components/Footer';
+import SplashScreen from '../components/SplashScreen';
 import { BACKEND_URL } from '../api/apiClient';
 
 export default function Home() {
@@ -71,6 +72,7 @@ export default function Home() {
 
   return (
     <div style={styles.page}>
+      <SplashScreen />
       <header style={styles.header}>
         <Logo height={38} />
         <div style={styles.headerActions}>
@@ -136,7 +138,6 @@ export default function Home() {
           </div>
         </div>
       </main>
-      <Footer />
     </div>
   );
 }
