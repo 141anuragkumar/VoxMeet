@@ -36,7 +36,7 @@ export default function MeetingRoom() {
   } = usePeerConnections(meetingId, participantToken, displayName, myListeningLanguage);  //rotate camera
 
   // ---- layout state ----
-  // pinnedId: jis tile ko priority (bada) dena hai. null = pehla remote participant.
+  // pinnedId: jis tile par click kiya (bada dikhega). null = grid / default.
   const [pinnedId, setPinnedId] = useState(null);
   // pos: floating window ki position (null = default, upar-right)
   const [pos, setPos] = useState(null);
@@ -92,11 +92,15 @@ export default function MeetingRoom() {
   const remoteEntries = Object.entries(remoteStreams);
   const remoteIds = remoteEntries.map(([id]) => id);
   const allIds = ['local', ...remoteIds];
+  const count = allIds.length;
 
   const mainId = pinnedId && allIds.includes(pinnedId) ? pinnedId : (remoteIds[0] || 'local');
   const otherIds = allIds.filter((id) => id !== mainId);
   const floatingId = mainId !== 'local' ? 'local' : (otherIds[0] || null);
   const stripIds = otherIds.filter((id) => id !== floatingId);
+  // 4 ya kam log aur kisi par click nahi kiya = grid
+  const isPinned = count > 1 && allIds.includes(pinnedId);
+  const isGrid = count <= 4 && !isPinned;
 
   // ---- sizes (phone / tablet / desktop ke hisaab se) ----
   const portrait = stage.h > stage.w;
@@ -154,6 +158,25 @@ export default function MeetingRoom() {
 
   // ---- har tile ka box ----
   const boxFor = (id) => {
+    if (isGrid) {
+      // 1 = full, 2 = side by side, 3 = do upar ek neeche beech mein, 4 = 2x2
+      const g = 8;
+      const cols = count === 1 ? 1 : 2;
+      const rows = count <= 2 ? 1 : 2;
+      const i = allIds.indexOf(id);
+      const w = Math.max(0, (stage.w - (cols + 1) * g) / cols);
+      const h = Math.max(0, (stage.h - (rows + 1) * g) / rows);
+      const centered = count === 3 && i === 2;
+      return {
+        left: centered ? (stage.w - w) / 2 : g + (i % cols) * (w + g),
+        top: g + Math.floor(i / cols) * (h + g),
+        width: w,
+        height: h,
+        radius: 12,
+        z: 1,
+        raised: false,
+      };
+    }
     if (id === mainId) {
       return {
         left: gap,
@@ -174,7 +197,7 @@ export default function MeetingRoom() {
 
   const tileProps = (id) => {
     if (id === 'local') {
-       return {
+      return {
         stream: localStream,
         displayName: displayName || 'You',
         isLocal: true,
@@ -208,9 +231,10 @@ export default function MeetingRoom() {
 
       <div ref={stageRef} style={styles.stage}>
         {allIds.map((id) => {
+          const isMain = isGrid || id === mainId;
+          const isFloating = !isGrid && id === floatingId;
+          const clickable = isGrid ? count > 1 : !isMain;
           const box = boxFor(id);
-          const isMain = id === mainId;
-          const isFloating = id === floatingId;
           const handlers = isFloating
             ? {
                 onPointerDown: onFloatDown,
@@ -218,9 +242,9 @@ export default function MeetingRoom() {
                 onPointerUp: (e) => endFloatDrag(e, false),
                 onPointerCancel: (e) => endFloatDrag(e, true),
               }
-            : isMain
-              ? {}
-              : { onClick: () => setPinnedId(id) };
+            : clickable
+              ? { onClick: () => setPinnedId(id) }
+              : {};
 
           return (
             <div
@@ -238,7 +262,7 @@ export default function MeetingRoom() {
                 boxShadow: box.raised
                   ? '0 0 0 2px rgba(255,255,255,0.22), 0 6px 18px rgba(0,0,0,0.45)'
                   : 'none',
-                cursor: isFloating ? (dragging ? 'grabbing' : 'grab') : isMain ? 'default' : 'pointer',
+                cursor: isFloating ? (dragging ? 'grabbing' : 'grab') : clickable ? 'pointer' : 'default',
                 touchAction: isFloating ? 'none' : 'auto',
                 transition,
               }}
@@ -246,12 +270,18 @@ export default function MeetingRoom() {
               <VideoTile
                 {...tileProps(id)}
                 compact={!isMain}
-                fit={isMain ? 'auto' : 'cover'}
+                fit={!isGrid && isMain ? 'auto' : 'cover'}
                 debug={SHOW_DEBUG && isMain ? debug[id] : undefined}
               />
             </div>
           );
         })}
+
+        {isPinned && count <= 4 && (
+          <button onClick={() => setPinnedId(null)} style={styles.gridButton}>
+            Back to grid
+          </button>
+        )}
 
         {remoteEntries.length === 0 && (
           <div style={{ ...styles.hint, bottom: gap + 44 }}>Waiting for others to join…</div>
@@ -284,18 +314,17 @@ export default function MeetingRoom() {
           style={{ ...styles.roundButton, ...(camEnabled ? {} : styles.roundButtonOff) }}
         >
           {camEnabled ? <Video size={22} /> : <VideoOff size={22} />}
-          
         </button>
 
         {canSwitchCamera && (
-          <button 
+          <button
             onClick={switchCamera}
             aria-label="Switch camera"
             title="Switch camera"
             style={styles.roundButton}
-            >
-              <SwitchCamera size={22}/>
-            </button>
+          >
+            <SwitchCamera size={22} />
+          </button>
         )}
 
         <button
@@ -313,121 +342,48 @@ export default function MeetingRoom() {
 
 const styles = {
   page: {
-    position: 'fixed',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    display: 'flex',
-    flexDirection: 'column',
-    overflow: 'hidden',
-    backgroundColor: '#111',
-    color: 'white',
+    position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+    display: 'flex', flexDirection: 'column', overflow: 'hidden',
+    backgroundColor: '#111', color: 'white',
   },
-
-  statusBar: {
-    flex: '0 0 auto',
-    padding: '6px 8px',
-    textAlign: 'center',
-    fontSize: 12,
-    color: '#999',
-  },
-
+  statusBar: { flex: '0 0 auto', padding: '6px 8px', textAlign: 'center', fontSize: 12, color: '#999' },
   stage: {
-    flex: '1 1 0',
-    minHeight: 0,
-    minWidth: 0,
-    position: 'relative',
-    overflow: 'hidden',
-    userSelect: 'none',
-    WebkitUserSelect: 'none',
+    flex: '1 1 0', minHeight: 0, minWidth: 0, position: 'relative', overflow: 'hidden',
+    userSelect: 'none', WebkitUserSelect: 'none',
   },
-
+  gridButton: {
+    position: 'absolute', left: 20, bottom: 48, zIndex: 25,
+    padding: '8px 14px', borderRadius: 18, border: 'none',
+    backgroundColor: 'rgba(60,64,67,0.95)', color: 'white', cursor: 'pointer', fontSize: 13,
+  },
   hint: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    zIndex: 20,
-    textAlign: 'center',
-    fontSize: 14,
-    color: '#ddd',
-    pointerEvents: 'none',
-    textShadow: '0 1px 4px rgba(0,0,0,0.8)',
+    position: 'absolute', left: 0, right: 0, zIndex: 20, textAlign: 'center',
+    fontSize: 14, color: '#ddd', pointerEvents: 'none', textShadow: '0 1px 4px rgba(0,0,0,0.8)',
   },
-
   captions: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    zIndex: 20,
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: 4,
-    padding: '0 16px',
-    pointerEvents: 'none',
+    position: 'absolute', left: 0, right: 0, zIndex: 20, display: 'flex', flexDirection: 'column',
+    alignItems: 'center', gap: 4, padding: '0 16px', pointerEvents: 'none',
   },
-
   captionLine: {
-    maxWidth: '90%',
-    padding: '4px 10px',
-    backgroundColor: 'rgba(0,0,0,0.75)',
-    color: '#FFF9C4',
-    fontSize: 14,
-    borderRadius: 6,
-    textAlign: 'center',
+    maxWidth: '90%', padding: '4px 10px', backgroundColor: 'rgba(0,0,0,0.75)',
+    color: '#FFF9C4', fontSize: 14, borderRadius: 6, textAlign: 'center',
   },
-
   controlBar: {
-    flex: '0 0 auto',
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 14,
-    padding: '12px 16px calc(12px + env(safe-area-inset-bottom, 0px))',
-    backgroundColor: '#1a1a1a',
+    flex: '0 0 auto', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 14,
+    padding: '12px 16px calc(12px + env(safe-area-inset-bottom, 0px))', backgroundColor: '#1a1a1a',
   },
-
   roundButton: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    border: 'none',
-    backgroundColor: '#3c4043',
-    color: 'white',
-    cursor: 'pointer',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: 52, height: 52, borderRadius: 26, border: 'none', backgroundColor: '#3c4043',
+    color: 'white', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
   },
-
-  roundButtonOff: {
-    backgroundColor: '#ea4335',
-  },
-
-  leaveButton: {
-    width: 72,
-    backgroundColor: '#ea4335',
-  },
-
+  roundButtonOff: { backgroundColor: '#ea4335' },
+  leaveButton: { width: 72, backgroundColor: '#ea4335' },
   textButton: {
-    padding: '10px 20px',
-    borderRadius: 6,
-    border: 'none',
-    backgroundColor: '#333',
-    color: 'white',
-    cursor: 'pointer',
-    fontSize: 14,
+    padding: '10px 20px', borderRadius: 6, border: 'none', backgroundColor: '#333',
+    color: 'white', cursor: 'pointer', fontSize: 14,
   },
-
   centeredMessage: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
-    height: '100vh',
-    color: 'white',
-    backgroundColor: '#111',
-    gap: 16,
+    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+    height: '100vh', color: 'white', backgroundColor: '#111', gap: 16,
   },
 };
