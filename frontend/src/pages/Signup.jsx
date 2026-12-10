@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import apiClient from '../api/apiClient';
-import Footer from '../components/Footer';
+// import Footer from '../components/Footer';
 import Logo from '../components/Logo';
 
 export default function Signup() {
@@ -73,9 +73,9 @@ export default function Signup() {
         </p>
       </form>
       <form>
-        <div style={styles.footerWrap}>
+        {/* <div style={styles.footerWrap}>
           <Footer/>
-        </div>
+        </div> */}
 
        </form> 
     </div>
