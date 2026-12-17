@@ -30,7 +30,7 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
   const [micEnabled, setMicEnabled] = useState(true);
   const [camEnabled, setCamEnabled] = useState(true);
   // to rotate camera
-  const [facinMode, setFacingMode] = useState('user');
+  const [facingMode, setFacingMode] = useState('user');
   const [canSwitchCamera, setCanSwitchCamera] = useState(false);
   const facingModeRef = useRef('user');
 
@@ -627,7 +627,7 @@ export function usePeerConnections(meetingId, participantToken, displayName, myL
     toggleMic,
     toggleCam,
     leaveCall,
-    facinMode,
+    facingMode,
     canSwitchCamera,
     switchCamera,
   };
