@@ -51,7 +51,7 @@ VoxMeet - is my major project a video calling and meeting app featuring a unique
          
            
 
-## HERE THE THIRD PHASE IS TRANSLATION MODULE OF LIVE AUTO TRANSLAATION (FRONTEND + BACKEND)
+## HERE THE THIRD PHASE IS TRANSLATION MODULE OF LIVE AUTO TRANSLATION (FRONTEND + BACKEND)
      # Participant Connection
      # Room Registery
      # Signaling web Socket Handler
